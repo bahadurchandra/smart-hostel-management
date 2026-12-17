@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { FaStar, FaPaperPlane, FaCommentDots } from 'react-icons/fa';
 
 const FeedbackForm = () => {
@@ -11,7 +11,7 @@ const FeedbackForm = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await axios.post('http://localhost:5000/api/feedback', {
+      await axios.post('/feedback', {
         category, rating, comment
       });
       setSubmitted(true);

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 
-const api = 'http://localhost:5000/api';
+const api = '';
 const box = 'rounded-lg border border-slate-200 bg-white p-5 shadow';
 const btn = 'rounded-md bg-blue-600 px-4 py-2 font-medium text-white';
 

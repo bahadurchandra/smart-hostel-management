@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { FaClock, FaMapMarkerAlt } from 'react-icons/fa';
 
 const StaffAttendance = () => {
@@ -17,7 +17,7 @@ const StaffAttendance = () => {
     navigator.geolocation.getCurrentPosition(async (position) => {
       try {
         const { latitude, longitude } = position.coords;
-        await axios.post('http://localhost:5000/api/attendance', {
+        await axios.post('/attendance', {
           lat: latitude,
           lng: longitude
         });

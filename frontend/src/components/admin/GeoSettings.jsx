@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Circle, Marker, useMapEvents } from 'react-leaflet';
-import axios from 'axios';
+import axios from '../../utils/api';
 // IMPORTANT: You must import Leaflet CSS in main.jsx, or the map will look broken.
 
 // Component to handle map clicks
@@ -21,7 +21,7 @@ const GeoSettings = () => {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const { data } = await axios.get('http://localhost:5000/api/admin/settings/geo');
+        const { data } = await axios.get('/admin/settings/geo');
         if (data.lat) setPosition({ lat: data.lat, lng: data.lng });
         if (data.radius) setRadius(data.radius);
       } catch (error) {
@@ -34,7 +34,7 @@ const GeoSettings = () => {
   const handleSave = async () => {
     setLoading(true);
     try {
-      await axios.post('http://localhost:5000/api/admin/settings/geo', {
+      await axios.post('/admin/settings/geo', {
         lat: position.lat,
         lng: position.lng,
         radius

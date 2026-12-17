@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 
 export default function AttendanceCalendar() {
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
   const [days, setDays] = useState({});
   useEffect(() => {
-    if (month) axios.get(`http://localhost:5000/api/attendance/history?month=${month}`).then(r => setDays(r.data)).catch(console.error);
+    if (month) axios.get(`/attendance/history?month=${month}`).then(r => setDays(r.data)).catch(console.error);
   }, [month]);
   const [y, m] = month.split('-').map(Number);
   const total = new Date(y, m, 0).getDate() || 0;

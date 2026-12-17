@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { FaCalendarAlt, FaSearch } from 'react-icons/fa';
 import useTable from '../common/useTable';
 
@@ -16,8 +16,8 @@ const MealHistory = () => {
       // In a real app, you might want a dedicated /api/meals/history endpoint 
       // that supports range queries (startDate, endDate).
       const url = filterDate 
-        ? `http://localhost:5000/api/meals?date=${filterDate}`
-        : 'http://localhost:5000/api/meals'; 
+        ? `/meals?date=${filterDate}`
+        : '/meals';
         
       const { data } = await axios.get(url);
       
@@ -28,7 +28,7 @@ const MealHistory = () => {
         const uniqueDates = [...new Set(data.map(m => m.date))];
         let allStats = {};
         for (const date of uniqueDates) {
-            const statRes = await axios.get(`http://localhost:5000/api/bookings/stats?date=${date}`);
+            const statRes = await axios.get(`/bookings/stats?date=${date}`);
             allStats = { ...allStats, ...statRes.data };
         }
         

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { FaCalendarPlus, FaSuitcase } from 'react-icons/fa';
 
 const LeaveRequest = () => {
@@ -10,7 +10,7 @@ const LeaveRequest = () => {
 
   const fetchLeaves = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/leaves/my');
+      const { data } = await axios.get('/leaves/my');
       setLeaves(data);
     } catch (error) {
       console.error(error);
@@ -24,7 +24,7 @@ const LeaveRequest = () => {
     setLoading(true);
     setMsg(null);
     try {
-      await axios.post('http://localhost:5000/api/leaves', formData);
+      await axios.post('/leaves', formData);
       setMsg({ type: 'success', text: 'Leave Request Submitted!' });
       setFormData({ startDate: '', endDate: '', reason: '' });
       fetchLeaves();

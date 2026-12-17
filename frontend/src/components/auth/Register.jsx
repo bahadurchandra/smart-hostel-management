@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import axios from 'axios';
+import axios from '../../utils/api';
 import AuthShell from './AuthShell';
 
 const Register = () => {
@@ -29,7 +29,7 @@ const Register = () => {
     
     setLoading(true);
     try {
-      await axios.post('http://localhost:5000/api/auth/register', formData);
+      await axios.post('/auth/register', formData);
       alert("✅ Registration Successful! Please wait for Admin approval.");
       navigate('/login');
     } catch (err) {

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { Diet } from '../common/ui';
 
-const api = 'http://localhost:5000/api';
+const api = '';
 const empty = { name: '', diet: 'veg', price: 0, recipe: [] };
 const box = 'rounded-lg border border-slate-200 bg-white shadow';
 const unitFor = (u = '') => (/^(kg|g)/i.test(u) ? 'g' : /^(l|lit|ml)/i.test(u) ? 'ml' : 'pcs');

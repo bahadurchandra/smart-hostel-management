@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { FaCommentDots, FaStar } from 'react-icons/fa';
 
 const FeedbackList = ({ limit = 0, title = "Recent Student Feedback" }) => {
@@ -8,7 +8,7 @@ const FeedbackList = ({ limit = 0, title = "Recent Student Feedback" }) => {
   useEffect(() => {
     const fetchFeedback = async () => {
       try {
-        const { data } = await axios.get('http://localhost:5000/api/feedback');
+        const { data } = await axios.get('/feedback');
         setFeedbacks(data);
       } catch (error) {
         console.error(error);

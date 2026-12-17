@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import Layout from '../common/Layout';
 import { PageHeader, Card } from '../common/ui';
@@ -27,7 +27,7 @@ const AdminDashboard = () => {
 
   const fetchStats = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/admin/stats');
+      const { data } = await axios.get('/admin/stats');
       setStats(data);
     } catch (error) {
       console.error("Error fetching stats", error);
@@ -39,7 +39,7 @@ const AdminDashboard = () => {
   const handleAddStudent = async (e) => {
     e.preventDefault();
     try {
-      await axios.post('http://localhost:5000/api/admin/add-student', newStudent);
+      await axios.post('/admin/add-student', newStudent);
       alert("✅ Student Added Successfully!");
       setShowAddStudent(false);
       setNewStudent(emptyStudent);

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { FaEdit, FaBan, FaHistory, FaCheck, FaTimes } from 'react-icons/fa';
 import useTable from '../common/useTable';
 
@@ -13,7 +13,7 @@ const UserManagement = () => {
   // Fetch all users
   const fetchUsers = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/users');
+      const { data } = await axios.get('/users');
       setUsers(data);
       setLoading(false);
     } catch (error) {
@@ -31,7 +31,7 @@ const UserManagement = () => {
   // Handle Approve
   const handleApprove = async (id) => {
     try {
-      await axios.patch(`http://localhost:5000/api/users/${id}/approve`);
+      await axios.patch(`/users/${id}/approve`);
       setUsers(users.map(user => user._id === id ? { ...user, approved: true } : user));
     } catch (error) {
       alert("Failed to approve user");
@@ -42,7 +42,7 @@ const UserManagement = () => {
   const handleRevoke = async (id) => {
     if(!confirm("Are you sure you want to revoke this user's access? They won't be able to login.")) return;
     try {
-        await axios.patch(`http://localhost:5000/api/admin/users/${id}/revoke`);
+        await axios.patch(`/admin/users/${id}/revoke`);
         alert("Access Revoked!");
         // Update local state
         setUsers(users.map(user => user._id === id ? { ...user, approved: false } : user));
@@ -65,7 +65,7 @@ const UserManagement = () => {
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     try {
-        const res = await axios.put(`http://localhost:5000/api/admin/users/${selectedUser._id}`, {
+        const res = await axios.put(`/admin/users/${selectedUser._id}`, {
             name: formData.name,
             room: formData.room,
             phone: formData.phone

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 
-const api = 'http://localhost:5000/api/rooms';
+const api = '/rooms';
 
 export default function RoomRequest() {
   const [rooms, setRooms] = useState([]);

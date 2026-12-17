@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { FaHistory, FaBoxOpen } from 'react-icons/fa';
 
 const GroceryManagement = () => {
@@ -11,7 +11,7 @@ const GroceryManagement = () => {
   // Load Inventory
   const fetchInventory = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/grocery');
+      const { data } = await axios.get('/grocery');
       setItems(data);
     } catch (error) {
       console.error(error);
@@ -24,7 +24,7 @@ const GroceryManagement = () => {
   const handleAdd = async (e) => {
     e.preventDefault();
     try {
-      await axios.post('http://localhost:5000/api/grocery', newItem);
+      await axios.post('/grocery', newItem);
       alert('Item Added');
       fetchInventory();
       setShowAddForm(false);
@@ -38,7 +38,7 @@ const GroceryManagement = () => {
     if (!qty) return;
 
     try {
-      await axios.patch(`http://localhost:5000/api/grocery/${id}`, {
+      await axios.patch(`/grocery/${id}`, {
         amount: Number(qty),
         action
       });

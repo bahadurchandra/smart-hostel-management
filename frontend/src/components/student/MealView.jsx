@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { Diet } from '../common/ui';
 
-const api = 'http://localhost:5000/api';
+const api = '';
 const ist = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 const HOURS = { breakfast: '07', lunch: '10', dinner: '17' };
 const deadlineOf = (m) => new Date(`${m.date}T${HOURS[m.type]}:00:00+05:30`);

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { FaPaperPlane, FaExclamationTriangle, FaComments, FaCheckCircle, FaExclamationCircle } from 'react-icons/fa';
 import IssueDetails from '../common/IssueDetails';
@@ -21,10 +21,10 @@ const RoomHub = () => {
   const fetchData = async () => {
     try {
       if (activeTab === 'chat') {
-        const res = await axios.get('http://localhost:5000/api/issues/chat');
+        const res = await axios.get('/issues/chat');
         setMessages(res.data);
       } else {
-        const res = await axios.get('http://localhost:5000/api/issues');
+        const res = await axios.get('/issues');
         setIssues(res.data);
       }
     } catch (error) {
@@ -49,7 +49,7 @@ const RoomHub = () => {
     e.preventDefault();
     if (!newMessage.trim()) return;
     try {
-      await axios.post('http://localhost:5000/api/issues/chat', { message: newMessage });
+      await axios.post('/issues/chat', { message: newMessage });
       setNewMessage('');
       fetchData();
     } catch (e) { alert("Failed to send"); }
@@ -58,7 +58,7 @@ const RoomHub = () => {
   const reportIssue = async (e) => {
     e.preventDefault();
     try {
-      await axios.post('http://localhost:5000/api/issues', newIssue);
+      await axios.post('/issues', newIssue);
       alert("Issue Reported");
       setNewIssue({ category: 'maintenance', description: '' });
       fetchData();

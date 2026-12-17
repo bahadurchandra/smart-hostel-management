@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { FaUserCircle, FaKey, FaIdCard, FaEnvelope, FaPhone, FaBed } from 'react-icons/fa';
 
 const StudentProfile = () => {
@@ -16,7 +16,7 @@ const StudentProfile = () => {
     }
 
     try {
-      await axios.put('http://localhost:5000/api/auth/change-password', {
+      await axios.put('/auth/change-password', {
         currentPassword: passwords.current,
         newPassword: passwords.new
       });

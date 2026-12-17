@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { FaBell } from 'react-icons/fa';
 
-const url = 'http://localhost:5000/api/notifications';
+const url = '/notifications';
 
 export default function NotificationBell() {
   const [list, setList] = useState([]);

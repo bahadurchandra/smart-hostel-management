@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import PayModal from './PayModal';
 
-const api = 'http://localhost:5000/api/bills';
+const api = '/bills';
 const btn = 'rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium';
 
 export default function Bills() {

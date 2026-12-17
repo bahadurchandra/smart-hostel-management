@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import QRCode from 'react-qr-code';
 
 export default function PassQR({ kind, title, empty }) {
   const [token, setToken] = useState(null);
   useEffect(() => {
-    const load = () => axios.get(`http://localhost:5000/api/passes/${kind}`)
+    const load = () => axios.get(`/passes/${kind}`)
       .then(r => setToken(r.data.token)).catch(() => setToken(null));
     load();
     const timer = setInterval(load, 4 * 60 * 1000);

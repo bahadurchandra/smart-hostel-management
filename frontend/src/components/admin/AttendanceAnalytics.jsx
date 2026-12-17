@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { FaCalendarCheck, FaUserClock, FaChartBar } from 'react-icons/fa';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
 
@@ -12,7 +12,7 @@ const AttendanceAnalytics = () => {
       try {
         // We'll reuse the main stats endpoint or creating a dedicated one is better
         // For now, assume dashboard stats gives us what we need or we fetch specific
-        const { data } = await axios.get('http://localhost:5000/api/admin/stats');
+        const { data } = await axios.get('/admin/stats');
         setStats(data);
       } catch (error) {
         console.error(error);

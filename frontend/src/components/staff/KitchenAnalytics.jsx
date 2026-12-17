@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 const KitchenAnalytics = () => {
@@ -8,7 +8,7 @@ const KitchenAnalytics = () => {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const { data } = await axios.get('http://localhost:5000/api/feedback/stats');
+        const { data } = await axios.get('/feedback/stats');
         // Format data for Recharts: [{ name: 'Food', value: 4.5 }]
         const formatted = data.map(item => ({
           name: item._id.charAt(0).toUpperCase() + item._id.slice(1),

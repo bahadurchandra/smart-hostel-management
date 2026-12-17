@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { FaBullhorn, FaTrash, FaExclamationCircle } from 'react-icons/fa';
 
 const NoticeBoard = () => {
@@ -8,7 +8,7 @@ const NoticeBoard = () => {
 
   const fetchNotices = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/notices');
+      const { data } = await axios.get('/notices');
       setNotices(data);
     } catch (error) {
       console.error(error);
@@ -20,7 +20,7 @@ const NoticeBoard = () => {
   const handlePost = async (e) => {
     e.preventDefault();
     try {
-      await axios.post('http://localhost:5000/api/notices', newNotice);
+      await axios.post('/notices', newNotice);
       alert("Notice Posted!");
       setNewNotice({ title: '', content: '', priority: 'normal' });
       fetchNotices();
@@ -32,7 +32,7 @@ const NoticeBoard = () => {
   const handleDelete = async (id) => {
     if(confirm("Delete this notice?")) {
         try {
-            await axios.delete(`http://localhost:5000/api/notices/${id}`);
+            await axios.delete(`/notices/${id}`);
             fetchNotices();
         } catch(e) { alert("Failed to delete"); }
     }

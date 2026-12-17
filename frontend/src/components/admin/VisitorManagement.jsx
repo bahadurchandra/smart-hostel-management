@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { FaUserClock, FaSignOutAlt, FaHistory, FaPlus, FaSearch } from 'react-icons/fa';
 import useTable from '../common/useTable';
 
@@ -15,8 +15,8 @@ const VisitorManagement = () => {
   const fetchVisitors = async () => {
     try {
       const endpoint = activeTab === 'active' 
-        ? 'http://localhost:5000/api/visitors/active' 
-        : 'http://localhost:5000/api/visitors/history';
+        ? '/visitors/active'
+        : '/visitors/history';
       const { data } = await axios.get(endpoint);
       setVisitors(data);
     } catch (error) {
@@ -27,12 +27,12 @@ const VisitorManagement = () => {
   useEffect(() => { fetchVisitors(); }, [activeTab]);
 
   const [students, setStudents] = useState([]);
-useEffect(() => { axios.get('http://localhost:5000/api/users').then(r => setStudents(r.data.filter(u => u.role === 'student'))).catch(console.error); }, []);
+useEffect(() => { axios.get('/users').then(r => setStudents(r.data.filter(u => u.role === 'student'))).catch(console.error); }, []);
 
   const handleEntry = async (e) => {
     e.preventDefault();
     try {
-      await axios.post('http://localhost:5000/api/visitors/entry', formData);
+      await axios.post('/visitors/entry', formData);
       setMsg('Visitor Logged Successfully');
       setShowForm(false);
       setFormData({ name: '', phone: '', purpose: '', visitingStudent: '' });
@@ -45,7 +45,7 @@ useEffect(() => { axios.get('http://localhost:5000/api/users').then(r => setStud
 
   const handleExit = async (id) => {
     try {
-      await axios.patch(`http://localhost:5000/api/visitors/${id}/exit`);
+      await axios.patch(`/visitors/${id}/exit`);
       fetchVisitors(); // Refresh list
     } catch (error) {
       console.error("Exit failed", error);

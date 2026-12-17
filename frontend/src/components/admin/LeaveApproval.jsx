@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { FaCheck, FaTimes, FaCalendarAlt } from 'react-icons/fa';
 
 const LeaveApproval = () => {
@@ -8,7 +8,7 @@ const LeaveApproval = () => {
 
   const fetchLeaves = async () => {
     try {
-      const { data } = await axios.get('http://localhost:5000/api/leaves/pending');
+      const { data } = await axios.get('/leaves/pending');
       setLeaves(data);
     } catch (error) {
       console.error(error);
@@ -21,7 +21,7 @@ const LeaveApproval = () => {
 
   const handleAction = async (id, status) => {
     try {
-      await axios.patch(`http://localhost:5000/api/leaves/${id}/status`, { status });
+      await axios.patch(`/leaves/${id}/status`, { status });
       // Remove from list locally
       setLeaves(leaves.filter(l => l._id !== id));
     } catch (error) {

@@ -23,9 +23,10 @@ import billRoutes from './routes/billRoutes.js';
 import dishRoutes from './routes/dishRoutes.js';
 dotenv.config();
 const app = express();
+app.set('trust proxy', 1); 
 connectDB();
 
-app.use(cors());
+app.use(cors({ origin: process.env.FRONTEND_URL || true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(helmet());
 app.use(['/api/auth/login', '/api/auth/register'], rateLimit({

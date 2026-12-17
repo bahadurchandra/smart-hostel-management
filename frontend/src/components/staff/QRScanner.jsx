@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { FaQrcode, FaTimes } from 'react-icons/fa';
-import axios from 'axios';
+import axios from '../../utils/api';
 
 const QRScanner = () => {
   const [scanResult, setScanResult] = useState(null);
@@ -22,7 +22,7 @@ async function onScanSuccess(token) {
   if (busy) return;
   busy = true;
   try {
-    const { data } = await axios.post('http://localhost:5000/api/passes/verify', { token });
+    const { data } = await axios.post('/passes/verify', { token });
     setScanResult({ valid: true, title: data.message, name: data.who });
   } catch (error) {
     setScanResult({ valid: false, title: 'Rejected', name: error.response?.data?.message || 'Server error' });

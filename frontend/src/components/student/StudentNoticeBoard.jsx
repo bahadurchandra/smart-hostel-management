@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { FaBullhorn, FaExclamationCircle } from 'react-icons/fa';
 
 const StudentNoticeBoard = () => {
@@ -9,7 +9,7 @@ const StudentNoticeBoard = () => {
   useEffect(() => {
     const fetchNotices = async () => {
       try {
-        const { data } = await axios.get('http://localhost:5000/api/notices');
+        const { data } = await axios.get('/notices');
         setNotices(data);
       } catch (error) {
         console.error(error);

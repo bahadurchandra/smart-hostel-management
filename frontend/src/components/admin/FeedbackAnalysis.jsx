@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import { FaFilter, FaStar, FaUserTag } from 'react-icons/fa';
 
 const FeedbackAnalysis = () => {
@@ -11,7 +11,7 @@ const FeedbackAnalysis = () => {
   useEffect(() => {
     const fetchFeedback = async () => {
       try {
-        const { data } = await axios.get('http://localhost:5000/api/feedback');
+        const { data } = await axios.get('/feedback');
         setFeedbacks(data);
         setFiltered(data);
       } catch (error) {

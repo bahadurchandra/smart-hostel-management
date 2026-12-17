@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 import IssueDetails from '../common/IssueDetails';
 
 const statusStyles = {
@@ -11,8 +11,8 @@ const statusStyles = {
 
 const getIssues = (room) => axios.get(
   room
-    ? `http://localhost:5000/api/issues?room=${encodeURIComponent(room)}`
-    : 'http://localhost:5000/api/issues'
+    ? `/issues?room=${encodeURIComponent(room)}`
+    : '/issues'
 );
 
 const IssueResolution = () => {
@@ -40,7 +40,7 @@ const IssueResolution = () => {
     if(!selectedIssue || !response) return alert("Write a response first");
     
     try {
-      await axios.patch(`http://localhost:5000/api/issues/${selectedIssue}`, {
+      await axios.patch(`/issues/${selectedIssue}`, {
         status: isWarning ? 'open' : 'resolved', // Warnings might keep ticket open or resolve it.
         adminResponse: response,
         isWarning
@@ -54,7 +54,7 @@ const IssueResolution = () => {
 
   const update = async (id, changes) => {
   try {
-    await axios.patch(`http://localhost:5000/api/issues/${id}`, changes);
+    await axios.patch(`/issues/${id}`, changes);
     fetchIssues();
   } catch { alert('Update failed'); }
 };

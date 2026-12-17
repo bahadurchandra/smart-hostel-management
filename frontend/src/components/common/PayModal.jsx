@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import axios from 'axios';
+import axios from '../../utils/api';
 
 export default function PayModal({ bill, onClose, onPaid }) {
   const [method, setMethod] = useState('UPI');
@@ -11,7 +11,7 @@ export default function PayModal({ bill, onClose, onPaid }) {
     setError('');
     await new Promise(done => setTimeout(done, 1500)); // fake processing time
     try {
-      await axios.post(`http://localhost:5000/api/bills/${bill._id}/pay`, { method });
+      await axios.post(`/bills/${bill._id}/pay`, { method });
       onPaid();
     } catch (e) {
       setError(e.response?.data?.message || 'Payment failed');

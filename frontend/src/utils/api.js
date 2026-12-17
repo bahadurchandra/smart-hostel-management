@@ -1,8 +1,13 @@
 import axios from 'axios';
 
-// 1. Create an Axios instance with the base URL from environment variables
+const baseURL = import.meta.env.VITE_API_URL;
+
+if (!baseURL) {
+  throw new Error('VITE_API_URL is not configured');
+}
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL,
   headers: {
     'Content-Type': 'application/json',
   },
