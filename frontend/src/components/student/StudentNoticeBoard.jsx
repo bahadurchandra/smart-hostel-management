@@ -21,52 +21,21 @@ const StudentNoticeBoard = () => {
   }, []);
 
   return (
-    <div className="bg-white p-6 rounded shadow border-t-4 border-yellow-500 min-h-[400px]">
-      <h2 className="text-2xl font-bold mb-6 flex items-center gap-2 text-gray-800">
-        <FaBullhorn className="text-yellow-500" /> Digital Notice Board
-      </h2>
-
-      {loading ? (
-        <p className="text-gray-500">Loading announcements...</p>
-      ) : (
-        <div className="space-y-4">
-          {notices.length === 0 ? (
-            <div className="text-center py-10 bg-gray-50 rounded">
-                <p className="text-gray-400 italic">No active notices at this time.</p>
-            </div>
-          ) : notices.map(notice => (
-            <div key={notice._id} className={`p-4 rounded border-l-4 shadow-sm transition hover:shadow-md ${
-                notice.priority === 'emergency' ? 'bg-red-50 border-red-500' : 
-                notice.priority === 'high' ? 'bg-orange-50 border-orange-400' : 'bg-blue-50 border-blue-400'
-            }`}>
-                <div className="flex justify-between items-start mb-2">
-                    <h3 className={`font-bold text-lg ${
-                        notice.priority === 'emergency' ? 'text-red-700' : 'text-gray-800'
-                    }`}>
-                        {notice.priority === 'emergency' && <FaExclamationCircle className="inline mr-2" />}
-                        {notice.title}
-                    </h3>
-                    <span className="text-xs text-gray-500 bg-white px-2 py-1 rounded border">
-                        {new Date(notice.createdAt).toLocaleDateString()}
-                    </span>
-                </div>
-                <p className="text-gray-700 whitespace-pre-wrap leading-relaxed">{notice.content}</p>
-                
-                {notice.priority !== 'normal' && (
-                    <div className="mt-3">
-                        <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded text-white ${
-                            notice.priority === 'emergency' ? 'bg-red-500' : 'bg-orange-500'
-                        }`}>
-                            {notice.priority} Priority
-                        </span>
-                    </div>
-                )}
-            </div>
-          ))}
+  <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white shadow">
+    {loading && <p className="p-5 text-slate-500">Loading announcements...</p>}
+    {!loading && notices.length === 0 && <p className="py-16 text-center text-slate-500">No active notices.</p>}
+    {notices.map(notice => (
+      <article key={notice._id} className="px-5 py-4">
+        <div className="flex items-center gap-3">
+          <h3 className="flex-1 font-semibold">{notice.title}</h3>
+          {notice.priority !== 'normal' && <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${notice.priority === 'emergency' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}`}>{notice.priority}</span>}
+          <span className="text-xs text-slate-400">{new Date(notice.createdAt).toLocaleDateString()}</span>
         </div>
-      )}
-    </div>
-  );
+        <p className="mt-2 whitespace-pre-wrap text-slate-600">{notice.content}</p>
+      </article>
+    ))}
+  </div>
+);
 };
 
 export default StudentNoticeBoard;

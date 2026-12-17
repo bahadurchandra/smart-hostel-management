@@ -23,14 +23,14 @@ const KitchenAnalytics = () => {
     fetchStats();
   }, []);
 
-  const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
+  const COLORS = ['#2563eb', '#0f766e', '#d97706', '#64748b'];
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
       
       {/* Chart 1: Average Ratings */}
-      <div className="bg-white p-6 rounded shadow border-t-4 border-blue-500">
-        <h3 className="text-lg font-bold text-gray-700 mb-4">Feedback Ratings (Avg)</h3>
+      <div className="bg-white p-5 rounded-lg shadow border border-slate-200">
+        <h3 className="text-lg font-semibold text-gray-700 mb-4">Feedback Ratings (Avg)</h3>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={feedbackStats}>
@@ -45,8 +45,8 @@ const KitchenAnalytics = () => {
       </div>
 
       {/* Chart 2: Feedback Volume */}
-      <div className="bg-white p-6 rounded shadow border-t-4 border-purple-500">
-        <h3 className="text-lg font-bold text-gray-700 mb-4">Feedback Volume by Category</h3>
+      <div className="bg-white p-6 rounded shadow border border-gray-200">
+        <h3 className="text-lg font-semibold text-gray-700 mb-4">Feedback Volume by Category</h3>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>

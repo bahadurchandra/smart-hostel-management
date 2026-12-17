@@ -10,6 +10,7 @@ const userSchema = new mongoose.Schema({
   guardianName: { type: String }, 
   approved: { type: Boolean, default: false },
   isActive: { type: Boolean, default: true },
+  vegOnly: { type: Boolean, default: false },
   // For Geo-fencing later
   location: {
      lat: Number,

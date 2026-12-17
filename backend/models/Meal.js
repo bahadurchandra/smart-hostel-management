@@ -5,6 +5,10 @@ const mealSchema = new mongoose.Schema({
   type: { type: String, enum: ['breakfast', 'lunch', 'dinner'], required: true },
   items: { type: [String], required: true }, // Array of food items (e.g. ["Rice", "Dal"])
   price: { type: Number, default: 50 },
+  cookedAt: { type: Date },
+  dishes: [{ dishId: { type: mongoose.Schema.Types.ObjectId, ref: 'Dish' }, name: String, diet: String }],
+nonVegPrice: Number,
+
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
 }, { timestamps: true });
 

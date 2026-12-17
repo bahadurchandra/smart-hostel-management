@@ -1,5 +1,5 @@
 import Notice from '../models/Notice.js';
-
+import Notification from '../models/Notification.js';
 // @desc    Get All Notices
 // @route   GET /api/notices
 export const getNotices = async (req, res) => {
@@ -22,6 +22,7 @@ export const postNotice = async (req, res) => {
       priority,
       postedBy: req.user._id
     });
+    await Notification.insertMany(['student', 'staff'].map(recipientRole => ({ recipientRole, title, message: content })));
     res.status(201).json(notice);
   } catch (error) {
     res.status(500).json({ message: error.message });

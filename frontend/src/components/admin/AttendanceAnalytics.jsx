@@ -26,67 +26,32 @@ const AttendanceAnalytics = () => {
   if (loading) return <div className="p-10 text-center">Loading Analytics...</div>;
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-gray-800 border-b pb-4 flex items-center gap-2">
-        <FaChartBar className="text-blue-600" /> Attendance Analytics
-      </h2>
-
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded shadow border-l-4 border-green-500">
-            <div className="flex justify-between items-center">
-                <div>
-                    <p className="text-gray-500 text-sm font-bold uppercase">Present Today</p>
-                    <p className="text-4xl font-bold text-gray-800">{stats?.presentCount}</p>
-                </div>
-                <FaCalendarCheck className="text-green-200 text-5xl" />
-            </div>
+  <div className="space-y-6">
+    <div className="grid gap-4 md:grid-cols-4">
+      {[['Present today', stats?.presentCount], ['Absent today', stats?.absentCount], ['Total students', stats?.totalStudents],
+        ['Attendance rate', `${Math.round((stats?.presentCount / stats?.totalStudents) * 100) || 0}%`]].map(([label, value]) => (
+        <div key={label} className="rounded-lg border border-slate-200 bg-white p-5 shadow">
+          <p className="text-slate-500">{label}</p>
+          <p className="mt-1 text-2xl font-semibold text-slate-900">{value}</p>
         </div>
-        <div className="bg-white p-6 rounded shadow border-l-4 border-red-500">
-            <div className="flex justify-between items-center">
-                <div>
-                    <p className="text-gray-500 text-sm font-bold uppercase">Absent Today</p>
-                    <p className="text-4xl font-bold text-gray-800">{stats?.absentCount}</p>
-                </div>
-                <FaUserClock className="text-red-200 text-5xl" />
-            </div>
-        </div>
-        <div className="bg-white p-6 rounded shadow border-l-4 border-blue-500">
-            <div className="flex justify-between items-center">
-                <div>
-                    <p className="text-gray-500 text-sm font-bold uppercase">Total Students</p>
-                    <p className="text-4xl font-bold text-gray-800">{stats?.totalStudents}</p>
-                </div>
-                <div className="text-blue-200 text-5xl font-bold">%</div>
-            </div>
-            <p className="text-sm text-gray-400 mt-2">
-                {Math.round((stats?.presentCount / stats?.totalStudents) * 100) || 0}% Attendance Rate
-            </p>
-        </div>
-      </div>
-
-      {/* Main Chart */}
-      <div className="bg-white p-6 rounded shadow h-[400px]">
-        <h3 className="text-lg font-bold text-gray-700 mb-6">Weekly Attendance Trend</h3>
+      ))}
+    </div>
+    <div className="rounded-lg border border-slate-200 bg-white shadow">
+      <h3 className="border-b border-slate-200 px-5 py-4 text-sm font-semibold">Students present, last 7 days</h3>
+      <div className="h-80 p-5">
         <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={stats?.attendanceTrend}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="date" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                <Bar name="Students Present" dataKey="count" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={50} />
-            </BarChart>
+          <BarChart data={stats?.attendanceTrend}>
+            <CartesianGrid vertical={false} stroke="#e2e8f0" />
+            <XAxis dataKey="date" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+            <YAxis width={32} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+            <Tooltip cursor={{ fill: '#f1f5f9' }} />
+            <Bar name="Students present" dataKey="count" fill="#2563eb" radius={[3, 3, 0, 0]} barSize={32} />
+          </BarChart>
         </ResponsiveContainer>
       </div>
-
-      {/* Future Scope: List of all students with their individual % */}
-      <div className="bg-white p-6 rounded shadow">
-        <h3 className="text-lg font-bold text-gray-700 mb-4">Detailed Student Reports</h3>
-        <p className="text-gray-500 italic">Individual student attendance logs coming soon in Phase 6...</p>
-      </div>
     </div>
-  );
+  </div>
+);
 };
 
 export default AttendanceAnalytics;

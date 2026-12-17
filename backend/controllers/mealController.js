@@ -2,25 +2,36 @@ import Meal from '../models/Meal.js';
 import Booking from '../models/Booking.js';
 import WeeklyMenu from '../models/WeeklyMenu.js';
 import Notification from '../models/Notification.js';
+import Dish from '../models/Dish.js';
+import User from '../models/User.js';
+
+
+const plan = async (dishIds = []) => {
+  const dishes = await Dish.find({ _id: { $in: dishIds } });
+  return {
+    dishes: dishes.map(d => ({ dishId: d._id, name: d.name, diet: d.diet })),
+    items: dishes.map(d => d.name),
+    price: dishes.filter(d => d.diet === 'veg').reduce((s, d) => s + d.price, 0),
+    nonVegPrice: dishes.reduce((s, d) => s + d.price, 0),
+  };
+};
+const given = (v, auto) => (v === '' || v == null ? auto : Number(v));
 
 // @desc    Add a meal to the menu (Staff only)
 // @route   POST /api/meals
 export const addMeal = async (req, res) => {
-  const { date, type, items, price } = req.body;
-
+  const { date, type, dishIds, price, nonVegPrice } = req.body;
   try {
-    const meal = await Meal.create({
-      date,
-      type,
-      items,
-      price,
-      createdBy: req.user._id
-    });
+    const p = await plan(dishIds);
+    if (p.dishes.length === 0) return res.status(400).json({ message: 'Choose at least one dish' });
+    const meal = await Meal.create({ date, type, ...p, price: given(price, p.price), nonVegPrice: given(nonVegPrice, p.nonVegPrice), createdBy: req.user._id });
     res.status(201).json(meal);
   } catch (error) {
     res.status(400).json({ message: 'Meal already exists for this slot or invalid data' });
   }
 };
+
+
 
 // @desc    Get meals for a specific date (or all upcoming)
 // @route   GET /api/meals
@@ -49,18 +60,19 @@ export const getTemplate = async (req, res) => {
 // @desc    Save/Update a template slot
 // @route   POST /api/meals/template
 export const updateTemplate = async (req, res) => {
-  const { day, type, items } = req.body;
+  const { day, type, dishIds } = req.body;
   try {
-    // Upsert: Update if exists, Insert if not
-    const template = await WeeklyMenu.findOneAndUpdate(
-      { day, type },
-      { items },
-      { new: true, upsert: true }
-    );
-    res.json(template);
+    const p = await plan(dishIds);
+    res.json(await WeeklyMenu.findOneAndUpdate({ day, type }, { dishes: dishIds, items: p.items }, { new: true, upsert: true }));
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
+};
+
+export const getDiet = (req, res) => res.json({ vegOnly: Boolean(req.user.vegOnly) });
+export const setDiet = async (req, res) => {
+  await User.updateOne({ _id: req.user._id }, { vegOnly: Boolean(req.body.vegOnly) });
+  res.json({ vegOnly: Boolean(req.body.vegOnly) });
 };
 
 // @desc    Apply template to a specific week
@@ -98,13 +110,9 @@ export const applyTemplate = async (req, res) => {
         const exists = await Meal.findOne({ date: targetDate, type: temp.type });
         
         if (!exists) {
-          await Meal.create({
-            date: targetDate,
-            type: temp.type,
-            items: temp.items,
-            price: temp.price,
-            createdBy: req.user._id
-          });
+          const p = await plan(temp.dishes);
+if (p.dishes.length === 0) { logs.push(`Skipped ${temp.day} ${temp.type} - no dishes`); continue; }
+await Meal.create({ date: targetDate, type: temp.type, ...p, createdBy: req.user._id });
           logs.push(`Created ${temp.day} ${temp.type} (${targetDate})`);
         } else {
           logs.push(`Skipped ${temp.day} ${temp.type} (${targetDate}) - Already exists`);
@@ -121,6 +129,57 @@ export const applyTemplate = async (req, res) => {
     });
 
     res.json({ message: 'Template applied successfully', logs });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+
+const tell = async (meal, title, message) => {
+  const booked = await Booking.find({ mealId: meal._id, status: 'booked' }).select('studentId');
+  if (booked.length) {
+    await Notification.insertMany(booked.map(b => ({ recipient: b.studentId, type: 'warning', title, message })));
+  }
+};
+const label = (meal) => `${meal.type[0].toUpperCase()}${meal.type.slice(1)} on ${meal.date}`;
+
+export const updateMeal = async (req, res) => {
+  try {
+    const meal = await Meal.findById(req.params.id);
+    if (!meal) return res.status(404).json({ message: 'Meal not found' });
+    if (meal.cookedAt) return res.status(400).json({ message: 'This meal is already cooked and cannot be changed' });
+
+    const { dishIds, price, nonVegPrice } = req.body;
+    const p = await plan(dishIds);
+    if (p.dishes.length === 0) return res.status(400).json({ message: 'Choose at least one dish' });
+
+    Object.assign(meal, { dishes: p.dishes, items: p.items, price: given(price, p.price), nonVegPrice: given(nonVegPrice, p.nonVegPrice) });
+    await meal.save();
+
+    if (!p.dishes.some(d => d.diet === 'nonveg')) {
+      await Booking.updateMany({ mealId: meal._id, diet: 'nonveg' }, { diet: 'veg' });
+    }
+    await Booking.updateMany({ mealId: meal._id, diet: 'veg' }, { price: meal.price });
+    await Booking.updateMany({ mealId: meal._id, diet: 'nonveg' }, { price: meal.nonVegPrice ?? meal.price });
+
+    await tell(meal, `${label(meal)} was updated`, `New menu: ${p.items.join(', ')}. Please check your booking.`);
+    res.json(meal);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+export const deleteMeal = async (req, res) => {
+  try {
+    const meal = await Meal.findById(req.params.id);
+    if (!meal) return res.status(404).json({ message: 'Meal not found' });
+    const served = await Booking.exists({ mealId: meal._id, usedAt: { $ne: null } });
+    if (meal.cookedAt || served) return res.status(400).json({ message: 'Cooked or served meals cannot be deleted' });
+
+    await tell(meal, `${label(meal)} was cancelled`, 'The meal was removed from the menu and you will not be charged.');
+    await Booking.deleteMany({ mealId: meal._id });
+    await meal.deleteOne();
+    res.json({ ok: true });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

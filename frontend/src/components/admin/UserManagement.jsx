@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { FaEdit, FaBan, FaHistory, FaCheck, FaTimes } from 'react-icons/fa';
+import useTable from '../common/useTable';
 
 const UserManagement = () => {
   const [users, setUsers] = useState([]);
@@ -24,6 +25,8 @@ const UserManagement = () => {
   useEffect(() => {
     fetchUsers();
   }, []);
+
+  const [rows, controls] = useTable(users, ['name', 'email', 'room', 'role']);
 
   // Handle Approve
   const handleApprove = async (id) => {
@@ -82,56 +85,56 @@ const UserManagement = () => {
   if (loading) return <div>Loading users...</div>;
 
   return (
-    <div className="bg-white p-6 rounded shadow">
-      <h2 className="text-xl font-bold mb-4">User Management</h2>
-      
-      {/* User Table */}
-      <div className="overflow-x-auto">
-        <table className="min-w-full table-auto text-sm">
-          <thead className="bg-gray-100">
-            <tr>
-              <th className="px-4 py-2 text-left">Name</th>
-              <th className="px-4 py-2 text-left">Email</th>
-              <th className="px-4 py-2 text-left">Role</th>
-              <th className="px-4 py-2 text-left">Room</th>
-              <th className="px-4 py-2 text-left">Status</th>
-              <th className="px-4 py-2 text-left">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((user) => (
-              <tr key={user._id} className="border-b hover:bg-gray-50">
-                <td className="px-4 py-2 font-bold">{user.name}</td>
-                <td className="px-4 py-2">{user.email}</td>
-                <td className="px-4 py-2 capitalize">{user.role}</td>
-                <td className="px-4 py-2">{user.room || 'N/A'}</td>
-                <td className="px-4 py-2">
-                  {user.approved ? (
-                    <span className="text-green-600 bg-green-100 px-2 py-1 rounded text-xs">Active</span>
-                  ) : (
-                    <span className="text-red-600 bg-red-100 px-2 py-1 rounded text-xs">Revoked/Pending</span>
-                  )}
-                </td>
-                <td className="px-4 py-2 flex gap-2">
+    <div>
+  <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow">
+    <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+      <h2 className="text-sm font-semibold">All accounts</h2>
+      <span className="text-slate-500">{users.length} users</span>
+    </div>
+    {controls}
+    <div className="overflow-x-auto">
+      <table>
+        <thead className="bg-slate-50">
+          <tr><th>User</th><th>Role</th><th>Room</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {rows.map((user) => (
+            <tr key={user._id} className="hover:bg-slate-50">
+              <td>
+                <div className="flex items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue-50 font-semibold text-blue-700">{user.name?.charAt(0)}</span>
+                  <div>
+                    <p className="font-medium text-slate-900">{user.name}</p>
+                    <p className="text-xs text-slate-500">{user.email}</p>
+                  </div>
+                </div>
+              </td>
+              <td className="capitalize">{user.role}</td>
+              <td>{user.room || 'N/A'}</td>
+              <td>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${user.approved ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+                  {user.approved ? 'Active' : 'Revoked / Pending'}
+                </span>
+              </td>
+              <td>
+                <div className="flex gap-2">
                   {!user.approved && user.role === 'student' && (
-                    <button onClick={() => handleApprove(user._id)} className="text-green-600 hover:text-green-800" title="Approve">
-                        <FaCheck />
-                    </button>
+                    <button onClick={() => handleApprove(user._id)} className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white">Approve</button>
                   )}
-                  <button onClick={() => openDetails(user)} className="text-blue-600 hover:text-blue-800" title="Manage">
-                    <FaEdit />
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                  <button onClick={() => openDetails(user)} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium hover:bg-slate-100">Manage</button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
 
       {/* Detail Modal */}
       {selectedUser && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 animate-fade-in">
-            <div className="bg-white p-6 rounded-lg w-[500px] shadow-2xl relative">
+        <div className="fixed inset-0 bg-ink/60 backdrop-blur-sm p-4 flex items-center justify-center z-50 animate-fade-in">
+            <div className="bg-white p-6 rounded-lg w-[500px] shadow-lg relative">
                 <button 
                     onClick={() => setSelectedUser(null)} 
                     className="absolute top-4 right-4 text-gray-400 hover:text-gray-600"
@@ -139,18 +142,18 @@ const UserManagement = () => {
                     <FaTimes />
                 </button>
 
-                <h3 className="text-xl font-bold mb-6 border-b pb-2">Student Details</h3>
+                <h3 className="text-xl font-semibold mb-6 border-b pb-2">Student Details</h3>
 
                 {!editMode ? (
                     <div className="space-y-4">
                         <div className="grid grid-cols-2 gap-4">
-                            <div><label className="text-xs text-gray-500 font-bold uppercase">Name</label><p>{selectedUser.name}</p></div>
-                            <div><label className="text-xs text-gray-500 font-bold uppercase">Role</label><p className="capitalize">{selectedUser.role}</p></div>
-                            <div><label className="text-xs text-gray-500 font-bold uppercase">Email</label><p>{selectedUser.email}</p></div>
-                            <div><label className="text-xs text-gray-500 font-bold uppercase">Phone</label><p>{selectedUser.phone || 'N/A'}</p></div>
-                            <div><label className="text-xs text-gray-500 font-bold uppercase">Room</label><p>{selectedUser.room || 'N/A'}</p></div>
-                            <div><label className="text-xs text-gray-500 font-bold uppercase">Status</label>
-                                <p className={selectedUser.approved ? "text-green-600 font-bold" : "text-red-600 font-bold"}>
+                            <div><label className="text-xs text-gray-500 font-semibold uppercase">Name</label><p>{selectedUser.name}</p></div>
+                            <div><label className="text-xs text-gray-500 font-semibold uppercase">Role</label><p className="capitalize">{selectedUser.role}</p></div>
+                            <div><label className="text-xs text-gray-500 font-semibold uppercase">Email</label><p>{selectedUser.email}</p></div>
+                            <div><label className="text-xs text-gray-500 font-semibold uppercase">Phone</label><p>{selectedUser.phone || 'N/A'}</p></div>
+                            <div><label className="text-xs text-gray-500 font-semibold uppercase">Room</label><p>{selectedUser.room || 'N/A'}</p></div>
+                            <div><label className="text-xs text-gray-500 font-semibold uppercase">Status</label>
+                                <p className={selectedUser.approved ? "text-green-600 font-semibold" : "text-red-600 font-semibold"}>
                                     {selectedUser.approved ? "Active" : "Revoked"}
                                 </p>
                             </div>
@@ -159,21 +162,21 @@ const UserManagement = () => {
                         <div className="flex gap-3 mt-6 pt-4 border-t">
                             <button 
                                 onClick={() => setEditMode(true)}
-                                className="flex-1 bg-blue-600 text-white py-2 rounded font-bold hover:bg-blue-700"
+                                className="flex-1 bg-blue-600 text-white py-2 rounded font-semibold hover:bg-blue-700"
                             >
                                 Edit Details
                             </button>
                             {selectedUser.approved ? (
                                 <button 
                                     onClick={() => handleRevoke(selectedUser._id)}
-                                    className="flex-1 bg-red-100 text-red-600 py-2 rounded font-bold hover:bg-red-200 border border-red-200"
+                                    className="flex-1 bg-red-100 text-red-600 py-2 rounded font-semibold hover:bg-red-200 border border-red-200"
                                 >
                                     Revoke Access
                                 </button>
                             ) : (
                                 <button 
                                     onClick={() => handleApprove(selectedUser._id)} // Reuse existing approve logic
-                                    className="flex-1 bg-green-100 text-green-600 py-2 rounded font-bold hover:bg-green-200 border border-green-200"
+                                    className="flex-1 bg-green-100 text-green-600 py-2 rounded font-semibold hover:bg-green-200 border border-green-200"
                                 >
                                     Restore Access
                                 </button>
@@ -184,19 +187,19 @@ const UserManagement = () => {
                     <form onSubmit={handleEditSubmit} className="space-y-4">
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="text-xs font-bold">Name</label>
+                                <label className="text-xs font-semibold">Name</label>
                                 <input className="w-full border p-2 rounded" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
                             </div>
                             <div>
-                                <label className="text-xs font-bold">Email</label>
+                                <label className="text-xs font-semibold">Email</label>
                                 <input className="w-full border p-2 rounded bg-gray-100 text-gray-500" value={formData.email} disabled />
                             </div>
                             <div>
-                                <label className="text-xs font-bold">Room</label>
+                                <label className="text-xs font-semibold">Room</label>
                                 <input className="w-full border p-2 rounded" value={formData.room} onChange={e => setFormData({...formData, room: e.target.value})} />
                             </div>
                             <div>
-                                <label className="text-xs font-bold">Phone</label>
+                                <label className="text-xs font-semibold">Phone</label>
                                 <input className="w-full border p-2 rounded" value={formData.phone || ''} onChange={e => setFormData({...formData, phone: e.target.value})} />
                             </div>
                         </div>

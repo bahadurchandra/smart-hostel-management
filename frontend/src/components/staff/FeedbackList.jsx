@@ -21,32 +21,26 @@ const FeedbackList = ({ limit = 0, title = "Recent Student Feedback" }) => {
   const displayFeedbacks = limit > 0 ? feedbacks.slice(0, limit) : feedbacks;
 
   return (
-    <div className="bg-white p-6 rounded shadow border-t-4 border-orange-500 h-full">
-      <h3 className="text-lg font-bold text-gray-700 mb-4 flex items-center gap-2">
-        <FaCommentDots /> {title}
-      </h3>
-      <div className={`space-y-4 overflow-y-auto pr-2 ${limit > 0 ? 'max-h-96' : ''}`}>
-        {displayFeedbacks.length === 0 ? <p className="text-gray-500">No feedback yet.</p> : displayFeedbacks.map((fb) => (
-          <div key={fb._id} className="p-3 bg-gray-50 rounded border border-gray-100">
-            <div className="flex justify-between items-start mb-1">
-              <span className="font-bold text-xs uppercase bg-blue-100 text-blue-800 px-2 py-1 rounded">
-                {fb.category}
-              </span>
-              <div className="flex text-yellow-400">
-                {[...Array(5)].map((_, i) => (
-                  <FaStar key={i} className={i < fb.rating ? "text-yellow-400" : "text-gray-300"} size={12} />
-                ))}
-              </div>
-            </div>
-            <p className="text-gray-700 text-sm mt-2">"{fb.comment}"</p>
-            <p className="text-xs text-gray-400 mt-2 text-right">
-              - {fb.userId?.name || 'Anonymous'}, {new Date(fb.createdAt).toLocaleDateString()}
-            </p>
+  <div className="rounded-lg border border-slate-200 bg-white shadow">
+    <h3 className="border-b border-slate-200 px-5 py-4 text-sm font-semibold">{title}</h3>
+    <div className="divide-y divide-slate-100">
+      {displayFeedbacks.length === 0 && <p className="p-5 text-slate-500">No feedback yet.</p>}
+      {displayFeedbacks.map((fb) => (
+        <div key={fb._id} className="px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium capitalize">{fb.category}</span>
+            <span className="flex text-amber-400">
+              {[...Array(5)].map((_, i) => <FaStar key={i} size={12} className={i < fb.rating ? '' : 'text-slate-200'} />)}
+            </span>
+            <span className="ml-auto text-xs text-slate-400">{new Date(fb.createdAt).toLocaleDateString()}</span>
           </div>
-        ))}
-      </div>
+          <p className="mt-2">{fb.comment}</p>
+          <p className="mt-1 text-xs text-slate-500">{fb.userId?.name || 'Anonymous'}</p>
+        </div>
+      ))}
     </div>
-  );
+  </div>
+);
 };
 
 export default FeedbackList;

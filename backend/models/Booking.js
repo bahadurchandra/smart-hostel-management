@@ -5,6 +5,9 @@ const bookingSchema = new mongoose.Schema({
   mealId: { type: mongoose.Schema.Types.ObjectId, ref: 'Meal', required: true },
   date: { type: String, required: true },
   type: { type: String, required: true },
+  usedAt: { type: Date },
+  diet: { type: String, enum: ['veg', 'nonveg'], default: 'veg' },
+price: Number,
   status: { type: String, enum: ['booked', 'skipped'], default: 'booked' }
 }, { timestamps: true });
 

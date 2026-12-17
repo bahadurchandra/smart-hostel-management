@@ -39,59 +39,40 @@ const NoticeBoard = () => {
   };
 
   return (
-    <div className="bg-white p-6 rounded shadow border-t-4 border-yellow-500 h-full">
-      <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-        <FaBullhorn /> Notice Board
-      </h2>
-
-      {/* Post Form */}
-      <form onSubmit={handlePost} className="bg-yellow-50 p-4 rounded mb-6 border border-yellow-200">
-        <div className="space-y-3">
-            <input 
-                type="text" placeholder="Notice Title" required 
-                className="w-full border p-2 rounded text-sm font-bold"
-                value={newNotice.title} onChange={e => setNewNotice({...newNotice, title: e.target.value})}
-            />
-            <textarea 
-                placeholder="Details..." required 
-                className="w-full border p-2 rounded text-sm h-20"
-                value={newNotice.content} onChange={e => setNewNotice({...newNotice, content: e.target.value})}
-            ></textarea>
-            <div className="flex justify-between items-center">
-                <select 
-                    className="border p-1 rounded text-sm"
-                    value={newNotice.priority} onChange={e => setNewNotice({...newNotice, priority: e.target.value})}
-                >
-                    <option value="normal">Normal Priority</option>
-                    <option value="high">High Priority</option>
-                    <option value="emergency">Emergency</option>
-                </select>
-                <button type="submit" className="bg-yellow-600 text-white px-4 py-1 rounded text-sm font-bold hover:bg-yellow-700">
-                    Post Notice
-                </button>
-            </div>
-        </div>
-      </form>
-
-      {/* List */}
-      <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
-        {notices.length === 0 ? <p className="text-gray-400 text-sm italic">No active notices.</p> : notices.map(notice => (
-            <div key={notice._id} className={`p-3 rounded border relative ${
-                notice.priority === 'emergency' ? 'bg-red-100 border-red-300' : 
-                notice.priority === 'high' ? 'bg-orange-50 border-orange-200' : 'bg-gray-50 border-gray-200'
-            }`}>
-                <div className="flex justify-between items-start">
-                    <h3 className="font-bold text-gray-800 text-sm">{notice.title}</h3>
-                    <button onClick={() => handleDelete(notice._id)} className="text-red-400 hover:text-red-600"><FaTrash size={12} /></button>
-                </div>
-                <p className="text-gray-600 text-xs mt-1">{notice.content}</p>
-                <span className="text-[10px] text-gray-400 mt-2 block">{new Date(notice.createdAt).toLocaleString()}</span>
-                {notice.priority === 'emergency' && <FaExclamationCircle className="absolute top-2 right-8 text-red-500 animate-pulse" />}
-            </div>
-        ))}
+  <div className="rounded-lg border border-slate-200 bg-white shadow">
+    <h2 className="border-b border-slate-200 px-5 py-4 text-sm font-semibold">Notice board</h2>
+    <form onSubmit={handlePost} className="space-y-3 border-b border-slate-200 p-5">
+      <input required placeholder="Notice title" className="w-full" value={newNotice.title}
+        onChange={e => setNewNotice({ ...newNotice, title: e.target.value })} />
+      <textarea required placeholder="Details" className="h-24 w-full" value={newNotice.content}
+        onChange={e => setNewNotice({ ...newNotice, content: e.target.value })} />
+      <div className="flex items-center justify-between gap-3">
+        <select value={newNotice.priority} onChange={e => setNewNotice({ ...newNotice, priority: e.target.value })}>
+          <option value="normal">Normal priority</option>
+          <option value="high">High priority</option>
+          <option value="emergency">Emergency</option>
+        </select>
+        <button type="submit" className="rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">Post notice</button>
       </div>
+    </form>
+    <div className="max-h-96 divide-y divide-slate-100 overflow-y-auto">
+      {notices.length === 0 && <p className="p-5 text-slate-500">No active notices.</p>}
+      {notices.map(notice => (
+        <div key={notice._id} className="px-5 py-4">
+          <div className="flex items-center gap-2">
+            <h3 className="flex-1 font-semibold">{notice.title}</h3>
+            {notice.priority !== 'normal' && (
+              <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${notice.priority === 'emergency' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}`}>{notice.priority}</span>
+            )}
+            <button onClick={() => handleDelete(notice._id)} aria-label="Delete notice" className="p-1 text-slate-400 hover:text-rose-600"><FaTrash size={12} /></button>
+          </div>
+          <p className="mt-1 text-slate-600">{notice.content}</p>
+          <p className="mt-2 text-xs text-slate-400">{new Date(notice.createdAt).toLocaleString()}</p>
+        </div>
+      ))}
     </div>
-  );
+  </div>
+);
 };
 
 export default NoticeBoard;

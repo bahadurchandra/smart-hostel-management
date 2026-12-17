@@ -1,6 +1,7 @@
 import GroceryItem from '../models/GroceryItem.js';
 import Booking from '../models/Booking.js'; // Required for cooking logic
-
+import Notification from '../models/Notification.js';
+import Meal from '../models/Meal.js';
 // @desc    Get all inventory
 // @route   GET /api/grocery
 export const getInventory = async (req, res) => {
@@ -41,10 +42,14 @@ export const updateStock = async (req, res) => {
     }
 
     item.quantity += change;
+    if (!Number.isFinite(change) || item.quantity < 0) {
+  return res.status(400).json({ message: 'Invalid amount or not enough stock' });
+}
     item.usageHistory.push({ changeAmount: change, action: action });
     item.lastUpdated = Date.now();
 
     await item.save();
+    if (item.quantity <= item.minLevel) await Notification.create({ recipientRole: 'staff', type: 'alert', title: 'Low stock', message: `${item.name}: ${item.quantity} ${item.unit} left` });
     res.json(item);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -66,6 +71,8 @@ export const cookMealDeduction = async (req, res) => {
         // Let's return error to prevent accidental clicks
         return res.status(400).json({ message: 'No bookings found. Cannot cook empty meal.' });
     }
+    const claimed = await Meal.findOneAndUpdate({ _id: mealId, cookedAt: null }, { cookedAt: new Date() });
+if (!claimed) return res.status(400).json({ message: 'This meal has already been cooked' });
 
     const logs = [];
 

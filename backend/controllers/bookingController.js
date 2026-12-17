@@ -4,34 +4,27 @@ import Meal from '../models/Meal.js';
 // @desc    Book or Skip a meal
 // @route   POST /api/bookings
 export const toggleBooking = async (req, res) => {
-  const { mealId, status } = req.body; // status = 'booked' or 'skipped'
-
+  const { mealId, status } = req.body;
   try {
     const meal = await Meal.findById(mealId);
     if (!meal) return res.status(404).json({ message: 'Meal not found' });
+    if (!['booked', 'skipped'].includes(status)) return res.status(400).json({ message: 'Invalid status' });
 
-    // Check if booking already exists
-    const existingBooking = await Booking.findOne({
-      studentId: req.user._id,
-      mealId: mealId
-    });
-
-    if (existingBooking) {
-      // Update existing choice
-      existingBooking.status = status;
-      await existingBooking.save();
-      res.json(existingBooking);
-    } else {
-      // Create new booking
-      const booking = await Booking.create({
-        studentId: req.user._id,
-        mealId,
-        date: meal.date,
-        type: meal.type,
-        status
-      });
-      res.status(201).json(booking);
+    const cutoff = { breakfast: '07', lunch: '10', dinner: '17' }[meal.type];
+    if (new Date() >= new Date(`${meal.date}T${cutoff}:00:00+05:30`)) {
+      return res.status(400).json({ message: 'Booking is closed for this meal' });
     }
+
+    const hasNonVeg = meal.dishes.some(d => d.diet === 'nonveg');
+    const diet = hasNonVeg && !req.user.vegOnly && req.body.diet === 'nonveg' ? 'nonveg' : 'veg';
+    const price = diet === 'nonveg' ? (meal.nonVegPrice ?? meal.price) : meal.price;
+
+    const booking = await Booking.findOneAndUpdate(
+      { studentId: req.user._id, mealId },
+      { status, diet, price, date: meal.date, type: meal.type },
+      { new: true, upsert: true, setDefaultsOnInsert: true }
+    );
+    res.json(booking);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

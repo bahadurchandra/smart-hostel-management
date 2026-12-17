@@ -1,268 +1,177 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { FaFire, FaUtensils, FaCalendarAlt, FaMagic, FaSave } from 'react-icons/fa';
+import { Diet } from '../common/ui';
+
+const api = 'http://localhost:5000/api';
+const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const types = ['breakfast', 'lunch', 'dinner'];
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+const box = 'rounded-lg border border-slate-200 bg-white shadow';
+const btn = 'rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700';
+
+const DishPicker = ({ dishes, value, onChange }) => (
+  <div className="flex flex-wrap gap-2">
+    {dishes.length === 0 && <p className="text-slate-500">Add dishes in the Dishes tab first.</p>}
+    {dishes.map(d => {
+      const on = value.includes(d._id);
+      return (
+        <button type="button" key={d._id} onClick={() => onChange(on ? value.filter(x => x !== d._id) : [...value, d._id])}
+          className={`flex items-center gap-2 rounded-full border px-3 py-1 ${on ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-300 text-slate-600'}`}>
+          <Diet diet={d.diet} /> {d.name}
+        </button>
+      );
+    })}
+  </div>
+);
 
 const MealManagement = () => {
-  const [activeTab, setActiveTab] = useState('daily'); // 'daily' or 'weekly'
+  const [tab, setTab] = useState('daily');
   const [meals, setMeals] = useState([]);
-  const [stats, setStats] = useState({});
-  const [newItem, setNewItem] = useState({ date: '', type: 'breakfast', items: '', price: 50 });
+  const [dishes, setDishes] = useState([]);
+  const [template, setTemplate] = useState({});
+  const [form, setForm] = useState({ date: '', type: 'breakfast', dishIds: [], price: '', nonVegPrice: '' });
+  const [applyDate, setApplyDate] = useState('');
+  const [preview, setPreview] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const blank = { date: '', type: 'breakfast', dishIds: [], price: '', nonVegPrice: '' };
 
-  // Weekly Template State
-  const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  const mealTypes = ['breakfast', 'lunch', 'dinner'];
-  const [template, setTemplate] = useState({}); // Format: { "Monday-breakfast": "Items" }
-  const [applyDate, setApplyDate] = useState(''); // Date to start generating meals
+  const load = async () => {
+    const [m, d, t] = await Promise.all([axios.get(`${api}/meals`), axios.get(`${api}/dishes`), axios.get(`${api}/meals/template`)]);
+    setMeals(m.data); setDishes(d.data);
+    setTemplate(Object.fromEntries(t.data.map(s => [`${s.day}-${s.type}`, s.dishes || []])));
+  };
+  useEffect(() => { load().catch(console.error); }, []);
 
-  // --- 1. LOAD DATA ---
-  const fetchData = async () => {
-    try {
-      // Get Meals
-      const mealsRes = await axios.get('http://localhost:5000/api/meals');
-      setMeals(mealsRes.data);
-
-      // Get Stats
-      if (mealsRes.data.length > 0) {
-        const uniqueDates = [...new Set(mealsRes.data.map(m => m.date))];
-        let allStats = {};
-        for (const date of uniqueDates) {
-             const statRes = await axios.get(`http://localhost:5000/api/bookings/stats?date=${date}`);
-             allStats = { ...allStats, ...statRes.data };
-        }
-        setStats(allStats);
-      }
-    } catch (error) {
-      console.error(error);
-    }
+  const run = async (call) => {
+    try { return await call(); } catch (e) { alert(e.response?.data?.message || 'Something went wrong'); }
   };
 
-  const fetchTemplate = async () => {
-    try {
-      const { data } = await axios.get('http://localhost:5000/api/meals/template');
-      // Convert array to quick-lookup object
-      const tempMap = {};
-      data.forEach(t => {
-        tempMap[`${t.day}-${t.type}`] = t.items.join(', ');
-      });
-      setTemplate(tempMap);
-    } catch (error) {
-      console.error("Error loading template", error);
-    }
-  };
+  const submit = (e) => {
+  e.preventDefault();
+  run(async () => {
+    if (editing) await axios.put(`${api}/meals/${editing}`, form);
+    else await axios.post(`${api}/meals`, form);
+    setEditing(null); setForm(blank); await load();
+  });
+};
 
-  useEffect(() => { 
-    fetchData(); 
-    fetchTemplate();
-  }, []);
+const startEdit = (meal) => {
+  setEditing(meal._id);
+  setForm({ date: meal.date, type: meal.type, dishIds: meal.dishes.map(d => d.dishId), price: '', nonVegPrice: '' });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
 
-  // --- 2. ACTIONS ---
+const remove = (meal) => {
+  if (!window.confirm(`Delete ${meal.type} on ${meal.date}? Students who booked it will be notified.`)) return;
+  run(async () => { await axios.delete(`${api}/meals/${meal._id}`); await load(); });
+};
+  const openPreview = (meal) => run(async () => { const { data } = await axios.get(`${api}/meals/${meal._id}/requirements`); setPreview({ meal, ...data }); });
+  const cook = () => run(async () => { const { data } = await axios.post(`${api}/meals/${preview.meal._id}/cook`); alert(data.logs.join('\n')); setPreview(null); await load(); });
+  const saveSlot = (day, type) => run(async () => { await axios.post(`${api}/meals/template`, { day, type, dishIds: template[`${day}-${type}`] || [] }); alert('Saved'); });
+  const applyWeek = () => run(async () => { const { data } = await axios.post(`${api}/meals/template/apply`, { startDate: applyDate }); alert(data.message); await load(); });
 
-  // Add Single Meal
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const itemsArray = newItem.items.split(',').map(i => i.trim());
-      await axios.post('http://localhost:5000/api/meals', { ...newItem, items: itemsArray });
-      alert('Meal Added!');
-      fetchData();
-      setNewItem({ ...newItem, items: '' });
-    } catch (error) {
-      alert(error.response?.data?.message || 'Error adding meal');
-    }
-  };
-
-  // Cook & Deduct
-  const handleCook = async (meal) => {
-    const count = stats[meal._id] || 0;
-    if (count === 0) return alert("No bookings for this meal yet.");
-
-    if (window.confirm(`Cook for ${count} students? This deducts inventory.`)) {
-      try {
-        const res = await axios.post('http://localhost:5000/api/grocery/cook', {
-          mealId: meal._id,
-          mealItems: meal.items
-        });
-        alert("✅ Cooking Started!\n\n" + (res.data.logs.join('\n') || "No matching ingredients found."));
-      } catch (error) {
-        alert("Error: " + (error.response?.data?.message || error.message));
-      }
-    }
-  };
-
-  // Save Template Slot
-  const handleSaveTemplate = async (day, type) => {
-    const itemsStr = template[`${day}-${type}`] || '';
-    if (!itemsStr) return;
-
-    try {
-      await axios.post('http://localhost:5000/api/meals/template', {
-        day,
-        type,
-        items: itemsStr.split(',').map(i => i.trim())
-      });
-      alert(`Saved ${day} ${type}`);
-    } catch (error) {
-      alert("Failed to save template");
-    }
-  };
-
-  // Apply Template (Generate Week)
-  const handleApplyTemplate = async () => {
-    if (!applyDate) return alert("Please select a start date (Monday)");
-    
-    try {
-      const res = await axios.post('http://localhost:5000/api/meals/template/apply', {
-        startDate: applyDate
-      });
-      alert("✅ " + res.data.message + "\n\n" + res.data.logs.join('\n'));
-      fetchData(); // Refresh daily list
-      setActiveTab('daily'); // Switch back to view result
-    } catch (error) {
-      alert("Error: " + error.response?.data?.message);
-    }
-  };
+  const upcoming = meals.filter(m => m.date >= today())
+    .sort((a, b) => a.date.localeCompare(b.date) || types.indexOf(a.type) - types.indexOf(b.type));
 
   return (
-    <div className="bg-white p-6 rounded shadow max-w-6xl mx-auto mt-6">
-      
-      {/* Header & Tabs */}
-      <div className="flex justify-between items-center mb-6 border-b pb-4">
-        <h2 className="text-2xl font-bold text-blue-700 flex items-center gap-2">
-          <FaUtensils /> Kitchen Management
-        </h2>
-        <div className="flex gap-2 bg-gray-100 p-1 rounded">
-          <button 
-            onClick={() => setActiveTab('daily')}
-            className={`px-4 py-2 rounded font-medium transition ${activeTab === 'daily' ? 'bg-white shadow text-blue-700' : 'text-gray-500 hover:text-gray-700'}`}
-          >
-            Daily Operations
-          </button>
-          <button 
-            onClick={() => setActiveTab('weekly')}
-            className={`px-4 py-2 rounded font-medium transition ${activeTab === 'weekly' ? 'bg-white shadow text-purple-700' : 'text-gray-500 hover:text-gray-700'}`}
-          >
-            Weekly Planner
-          </button>
-        </div>
+    <div className="space-y-4">
+      <div className="flex gap-6 border-b border-slate-200">
+        {[['daily', 'Daily meals'], ['weekly', 'Weekly planner']].map(([id, label]) => (
+          <button key={id} onClick={() => setTab(id)} className={`border-b-2 py-2 font-medium ${tab === id ? 'border-blue-600 text-slate-900' : 'border-transparent text-slate-500'}`}>{label}</button>
+        ))}
       </div>
 
-      {/* --- TAB 1: DAILY OPERATIONS --- */}
-      {activeTab === 'daily' && (
+      {tab === 'daily' && (
         <>
-          <form onSubmit={handleSubmit} className="bg-blue-50 p-4 rounded-lg mb-8 border border-blue-100 shadow-sm">
-            <h3 className="font-semibold mb-3 text-blue-800">Add Single Meal</h3>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <input 
-                type="date" required className="border p-2 rounded"
-                onChange={e => setNewItem({...newItem, date: e.target.value})}
-                value={newItem.date}
-              />
-              <select className="border p-2 rounded" onChange={e => setNewItem({...newItem, type: e.target.value})}>
-                <option value="breakfast">Breakfast</option>
-                <option value="lunch">Lunch</option>
-                <option value="dinner">Dinner</option>
-              </select>
-              <input 
-                type="text" placeholder="Items (e.g. Rice, Dal)" required className="border p-2 rounded md:col-span-1"
-                value={newItem.items} onChange={e => setNewItem({...newItem, items: e.target.value})}
-              />
-              <button type="submit" className="bg-blue-600 text-white p-2 rounded hover:bg-blue-700">Add</button>
+          <form onSubmit={submit} className={`${box} space-y-3 p-5`}>
+            <div className="flex flex-wrap gap-2">
+              <input type="date" required min={today()} value={form.date} disabled={Boolean(editing)}
+               onChange={e => setForm({ ...form, date: e.target.value })} />
+              <select value={form.type} disabled={Boolean(editing)} onChange={e => setForm({ ...form, type: e.target.value })}>{types.map(t => <option key={t}>{t}</option>)}</select>
+              <input type="number" min="0" className="w-32" placeholder="Veg ₹ (auto)" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} />
+              <input type="number" min="0" className="w-36" placeholder="Non-veg ₹ (auto)" value={form.nonVegPrice} onChange={e => setForm({ ...form, nonVegPrice: e.target.value })} />
+              <button className={btn}>{editing ? 'Save changes' : 'Create meal'}</button>
+{editing && <button type="button" className="rounded-md border border-slate-300 px-4 py-2" onClick={() => { setEditing(null); setForm(blank); }}>Cancel</button>}
             </div>
+            <DishPicker dishes={dishes} value={form.dishIds} onChange={dishIds => setForm({ ...form, dishIds })} />
+            <p className="text-xs text-slate-500">Leave prices blank to add up the dish prices automatically.{editing && ' Editing notifies students who booked this meal.'}</p>
           </form>
 
-          <div className="grid gap-4">
-            {meals.length === 0 ? <p className="text-gray-500 italic">No meals scheduled.</p> : meals.map((meal) => {
-              const count = stats[meal._id] || 0;
-              return (
-                <div key={meal._id} className="border p-4 rounded-lg flex justify-between items-center bg-white shadow-sm border-l-4 border-l-blue-500 hover:shadow-md">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="font-bold text-gray-800 uppercase">{meal.type}</span>
-                      <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">{meal.date}</span>
-                    </div>
-                    <p className="text-gray-600">{meal.items.join(', ')}</p>
-                  </div>
-                  <div className="flex items-center gap-4">
-                     <div className="text-center bg-gray-50 p-2 rounded border border-gray-200 min-w-[80px]">
-                      <span className="block text-xl font-bold text-gray-800">{count}</span>
-                      <span className="text-[10px] text-gray-500 font-bold uppercase">Orders</span>
-                    </div>
-                    <button 
-                      onClick={() => handleCook(meal)}
-                      disabled={count === 0}
-                      className={`flex items-center gap-2 px-3 py-2 rounded font-bold text-white text-sm shadow ${count > 0 ? 'bg-orange-500 hover:bg-orange-600' : 'bg-gray-300 cursor-not-allowed'}`}
-                    >
-                      <FaFire /> Cook
-                    </button>
-                  </div>
+          <div className={`${box} divide-y divide-slate-100`}>
+            {upcoming.length === 0 && <p className="p-5 text-slate-500">No upcoming meals.</p>}
+            {upcoming.map(meal => (
+              <div key={meal._id} className="flex flex-wrap items-center gap-4 px-5 py-4">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold capitalize text-slate-900">{meal.type} <span className="text-xs font-normal text-slate-500">{meal.date}</span></p>
+                  <p className="mt-1 flex flex-wrap gap-x-3 text-slate-600">
+                    {meal.dishes?.length ? meal.dishes.map(d => <span key={d.dishId} className="flex items-center gap-1"><Diet diet={d.diet} />{d.name}</span>) : meal.items.join(', ')}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">Veg ₹{meal.price} · Non-veg ₹{meal.nonVegPrice ?? meal.price}</p>
                 </div>
-              );
-            })}
+                {meal.cookedAt && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">Cooked</span>}
+                <div className="flex gap-2">
+  <button onClick={() => openPreview(meal)} className="rounded-md bg-slate-900 px-3 py-2 font-medium text-white">Preview and cook</button>
+  {!meal.cookedAt && (
+    <>
+      <button onClick={() => startEdit(meal)} className="rounded-md border border-slate-300 px-3 py-2 font-medium">Edit</button>
+      <button onClick={() => remove(meal)} className="rounded-md border border-rose-300 px-3 py-2 font-medium text-rose-700">Delete</button>
+    </>
+  )}
+</div>
+              </div>
+            ))}
           </div>
         </>
       )}
 
-      {/* --- TAB 2: WEEKLY PLANNER --- */}
-      {activeTab === 'weekly' && (
-        <div className="animate-fade-in">
-          {/* Generator Section */}
-          <div className="bg-purple-50 border border-purple-200 p-6 rounded-lg mb-8 flex flex-col md:flex-row items-center justify-between gap-4">
-            <div>
-              <h3 className="text-lg font-bold text-purple-800 flex items-center gap-2">
-                <FaMagic /> Auto-Generate Menu
-              </h3>
-              <p className="text-sm text-purple-600">Apply the template below to a specific week.</p>
-            </div>
-            <div className="flex gap-2 items-end">
-              <div>
-                <label className="text-xs font-bold text-purple-700 block mb-1">Start Date (Monday)</label>
-                <input 
-                  type="date" 
-                  className="border border-purple-300 p-2 rounded text-sm"
-                  onChange={(e) => setApplyDate(e.target.value)}
-                />
-              </div>
-              <button 
-                onClick={handleApplyTemplate}
-                className="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 shadow font-bold"
-              >
-                Generate Meals
-              </button>
-            </div>
+      {tab === 'weekly' && (
+        <div className="space-y-4">
+          <div className={`${box} flex flex-wrap items-center justify-between gap-3 p-5`}>
+            <p className="text-slate-500">Pick the Monday of the week to generate.</p>
+            <div className="flex gap-2"><input type="date" onChange={e => setApplyDate(e.target.value)} /><button className={btn} onClick={applyWeek}>Generate meals</button></div>
           </div>
+          {days.map(day => (
+            <div key={day} className={`${box} p-5`}>
+              <h3 className="mb-3 text-sm font-semibold">{day}</h3>
+              {types.map(type => {
+                const key = `${day}-${type}`;
+                return (
+                  <div key={type} className="mb-3 flex flex-wrap items-start gap-3">
+                    <span className="w-24 pt-1 capitalize text-slate-500">{type}</span>
+                    <div className="min-w-0 flex-1"><DishPicker dishes={dishes} value={template[key] || []} onChange={ids => setTemplate({ ...template, [key]: ids })} /></div>
+                    <button onClick={() => saveSlot(day, type)} className="rounded-md border border-slate-300 px-3 py-1 text-xs font-medium">Save</button>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      )}
 
-          {/* Template Grid */}
-          <div className="grid grid-cols-1 gap-6">
-            {daysOfWeek.map(day => (
-              <div key={day} className="border rounded-lg overflow-hidden shadow-sm">
-                <div className="bg-gray-100 px-4 py-2 font-bold text-gray-700 border-b flex justify-between">
-                  <span>{day}</span>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x">
-                  {mealTypes.map(type => (
-                    <div key={type} className="p-3 bg-white">
-                      <label className="text-xs font-bold text-gray-400 uppercase block mb-1">{type}</label>
-                      <div className="flex gap-2">
-                        <input 
-                          type="text" 
-                          className="w-full border rounded px-2 py-1 text-sm focus:ring-1 focus:ring-purple-500 outline-none"
-                          placeholder={`Items for ${type}`}
-                          value={template[`${day}-${type}`] || ''}
-                          onChange={(e) => setTemplate({...template, [`${day}-${type}`]: e.target.value})}
-                        />
-                        <button 
-                          onClick={() => handleSaveTemplate(day, type)}
-                          className="text-purple-600 hover:text-purple-800 p-1"
-                          title="Save Slot"
-                        >
-                          <FaSave />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
+      {preview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-white p-6 shadow-xl">
+            <h3 className="text-base font-semibold capitalize">{preview.meal.type}, {preview.meal.date}</h3>
+            {preview.bookingOpen && <p className="mt-2 rounded-md bg-amber-50 px-3 py-2 text-amber-800">Booking is still open, so these numbers can change.</p>}
+            <p className="mt-3">{preview.total} booked: <b>{preview.veg}</b> veg, <b>{preview.nonveg}</b> non-veg</p>
+            <ul className="mt-2 space-y-1">
+              {preview.served.map(s => <li key={s.name} className="flex items-center gap-2"><Diet diet={s.diet} /> {s.name}: {s.servings} servings {!s.hasRecipe && <span className="text-xs text-amber-700">(no recipe)</span>}</li>)}
+            </ul>
+            <table className="mt-4">
+              <thead><tr><th>Ingredient</th><th>Needed</th><th>In stock</th></tr></thead>
+              <tbody>
+                {preview.ingredients.length === 0 && <tr><td colSpan="3" className="text-slate-500">No ingredients to deduct.</td></tr>}
+                {preview.ingredients.map(i => (
+                  <tr key={i.id} className={i.short ? 'bg-rose-50' : ''}>
+                    <td>{i.name}</td><td>{i.need} {i.unit}</td><td className={i.short ? 'font-semibold text-rose-700' : ''}>{i.stock} {i.unit}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="mt-5 flex justify-end gap-2">
+              <button onClick={() => setPreview(null)} className="rounded-md border border-slate-300 px-4 py-2">Close</button>
+              <button onClick={cook} disabled={preview.cooked || preview.total === 0} className={btn}>{preview.cooked ? 'Already cooked' : 'Cook and deduct stock'}</button>
+            </div>
           </div>
         </div>
       )}

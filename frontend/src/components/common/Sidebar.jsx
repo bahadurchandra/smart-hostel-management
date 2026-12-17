@@ -1,68 +1,55 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { FaThLarge, FaUsers, FaIdBadge, FaSuitcase, FaChartBar, FaMapMarkerAlt, FaBullhorn, FaTools, FaCarrot, FaSignOutAlt,FaUtensils, FaBed, FaUser,FaCommentDots, FaHistory,FaFileInvoice, FaFileInvoiceDollar,FaBookOpen } from 'react-icons/fa';
 import { useAuth } from '../../contexts/AuthContext';
-import { FaUser, FaUtensils, FaClipboardList, FaSignOutAlt, FaQrcode ,FaCarrot} from 'react-icons/fa'; // Ensure react-icons is installed
 
-const Sidebar = () => {
+const links = {
+  student: [['/student', 'Dashboard']],
+  staff: [['/staff', 'Kitchen'], ['/staff/inventory', 'Inventory']],
+  admin: [['/admin', 'Dashboard']],
+};
+
+const icons = {
+  users: FaUsers, visitors: FaIdBadge, leaves: FaSuitcase, analytics: FaChartBar,
+  map: FaMapMarkerAlt, communication: FaBullhorn, issues: FaTools, '/staff/inventory': FaCarrot,
+  meals: FaUtensils, room: FaBed, notices: FaBullhorn, profile: FaUser,feedback: FaCommentDots, history: FaHistory, inventory: FaCarrot,rooms: FaBed,bills: FaFileInvoiceDollar,dishes: FaBookOpen,
+};
+
+const Sidebar = ({ items, active, onSelect }) => {
   const { user, logout } = useAuth();
-  const location = useLocation();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
 
-  const isActive = (path) => location.pathname === path ? "bg-blue-700 text-white" : "text-blue-100 hover:bg-blue-600";
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
-
-  const NavItem = ({ to, icon, label }) => (
-    <Link to={to} className={`flex items-center gap-3 px-4 py-3 transition-colors ${isActive(to)}`}>
-      {icon}
-      <span className="font-medium">{label}</span>
-    </Link>
-  );
+  const handleLogout = () => { logout(); navigate('/login'); };
+  const list = items || links[user?.role] || [];
+  const current = items ? active : pathname;
 
   return (
-    <div className="w-64 bg-blue-800 h-screen text-white flex flex-col fixed left-0 top-0 shadow-xl">
-      <div className="p-6 border-b border-blue-700">
-        <h1 className="text-2xl font-bold tracking-wider">SmartHostel</h1>
-        <p className="text-blue-300 text-sm mt-1 capitalize">{user?.role} Portal</p>
+    <aside className="sticky top-0 z-40 flex items-center gap-3 bg-slate-900 p-3 lg:fixed lg:inset-y-0 lg:left-0 lg:w-60 lg:flex-col lg:items-stretch">
+      <div className="flex items-center gap-3 lg:px-2 lg:py-3">
+        <span className="grid h-8 w-8 place-items-center rounded-md bg-blue-600 text-xs font-bold text-white">SH</span>
+        <span className="hidden font-semibold text-white sm:block">SmartHostel</span>
       </div>
-
-      <nav className="flex-1 mt-6">
-        {/* STUDENT LINKS */}
-        {user?.role === 'student' && (
-          <>
-            <NavItem to="/student" icon={<FaUtensils />} label="Student Dashboard" />
-            {/* <NavItem to="/student/attendance" icon={<FaQrcode />} label="Attendance & QR" /> */}
-          </>
-        )}
-
-        {/* STAFF LINKS */}
-        {user?.role === 'staff' && (
-          <>
-            <NavItem to="/staff" icon={<FaUtensils />} label="Kitchen Management" />
-            <NavItem to="/staff/inventory" icon={<FaCarrot />} label="Inventory" />
-          </>
-        )}
-
-        {/* ADMIN LINKS */}
-        {user?.role === 'admin' && (
-          <>
-            <NavItem to="/admin" icon={<FaUser />} label="Admin Dashboard" />
-          </>
-        )}
+      <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto lg:mt-3 lg:flex-col">
+        {list.map(([key, label]) => {
+          const Icon = icons[key] || FaThLarge;
+          return (
+            <button key={key} onClick={() => (items ? onSelect(key) : navigate(key))}
+              className={`flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2.5 text-left font-medium outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${current === key ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}>
+              <Icon /> {label}
+            </button>
+          );
+        })}
       </nav>
-
-      <div className="p-4 border-t border-blue-700">
-        <button 
-          onClick={handleLogout}
-          className="flex items-center gap-3 px-4 py-3 w-full text-left text-red-200 hover:bg-red-900/30 rounded transition"
-        >
-          <FaSignOutAlt />
-          Logout
+      <div className="lg:border-t lg:border-slate-800 lg:pt-3">
+        <div className="hidden px-3 pb-2 lg:block">
+          <p className="truncate font-medium text-white">{user?.name}</p>
+          <p className="text-xs capitalize text-slate-400">{user?.role}</p>
+        </div>
+        <button onClick={handleLogout} className="flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2 text-slate-400 hover:bg-slate-800 hover:text-white">
+          <FaSignOutAlt /> Log out
         </button>
       </div>
-    </div>
+    </aside>
   );
 };
 

@@ -28,90 +28,38 @@ const StudentProfile = () => {
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 animate-fade-in">
-      {/* Profile Details Card */}
-      <div className="bg-white p-6 rounded shadow border-t-4 border-blue-500">
-        <h2 className="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
-            <FaUserCircle /> My Profile
-        </h2>
-        
-        <div className="space-y-4">
-            <div className="flex items-center gap-4 p-3 bg-gray-50 rounded">
-                <FaIdCard className="text-blue-500" />
-                <div>
-                    <p className="text-xs text-gray-500 uppercase font-bold">Full Name</p>
-                    <p className="font-medium text-gray-800">{user?.name}</p>
-                </div>
-            </div>
-            <div className="flex items-center gap-4 p-3 bg-gray-50 rounded">
-                <FaEnvelope className="text-blue-500" />
-                <div>
-                    <p className="text-xs text-gray-500 uppercase font-bold">Email</p>
-                    <p className="font-medium text-gray-800">{user?.email}</p>
-                </div>
-            </div>
-            <div className="flex items-center gap-4 p-3 bg-gray-50 rounded">
-                <FaBed className="text-blue-500" />
-                <div>
-                    <p className="text-xs text-gray-500 uppercase font-bold">Room Number</p>
-                    <p className="font-medium text-gray-800">{user?.room || 'Not Assigned'}</p>
-                     {console.log(user)}
-                </div>
-            </div>
-            <div className="flex items-center gap-4 p-3 bg-gray-50 rounded">
-                <FaPhone className="text-blue-500" />
-                <div>
-                    <p className="text-xs text-gray-500 uppercase font-bold">Phone</p>
-                    <p className="font-medium text-gray-800">{user?.phone || 'N/A'}</p>
-                </div>
-            </div>
+  <div className="grid items-start gap-6 lg:grid-cols-2">
+    <div className="rounded-lg border border-slate-200 bg-white shadow">
+      <div className="flex items-center gap-4 border-b border-slate-200 p-5">
+        <span className="grid h-12 w-12 place-items-center rounded-full bg-blue-50 text-lg font-semibold text-blue-700">{user?.name?.charAt(0)}</span>
+        <div>
+          <p className="font-semibold text-slate-900">{user?.name}</p>
+          <p className="text-slate-500">{user?.email}</p>
         </div>
       </div>
-
-      {/* Change Password Card */}
-      <div className="bg-white p-6 rounded shadow border-t-4 border-purple-500">
-        <h2 className="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
-            <FaKey /> Security
-        </h2>
-
-        {msg.text && (
-            <div className={`p-3 rounded mb-4 text-sm font-bold ${msg.type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                {msg.text}
-            </div>
-        )}
-
-        <form onSubmit={handlePasswordChange} className="space-y-4">
-            <div>
-                <label className="block text-sm font-bold text-gray-600 mb-1">Current Password</label>
-                <input 
-                    type="password" required className="w-full border p-2 rounded"
-                    value={passwords.current}
-                    onChange={e => setPasswords({...passwords, current: e.target.value})}
-                />
-            </div>
-            <div>
-                <label className="block text-sm font-bold text-gray-600 mb-1">New Password</label>
-                <input 
-                    type="password" required className="w-full border p-2 rounded"
-                    value={passwords.new}
-                    onChange={e => setPasswords({...passwords, new: e.target.value})}
-                />
-            </div>
-            <div>
-                <label className="block text-sm font-bold text-gray-600 mb-1">Confirm New Password</label>
-                <input 
-                    type="password" required className="w-full border p-2 rounded"
-                    value={passwords.confirm}
-                    onChange={e => setPasswords({...passwords, confirm: e.target.value})}
-                />
-            </div>
-            <button type="submit" className="w-full bg-purple-600 text-white font-bold py-2 rounded hover:bg-purple-700 transition">
-                Update Password
-            </button>
-        </form>
-      </div>
+      <dl className="divide-y divide-slate-100">
+        {[['Room number', user?.room || 'Not assigned'], ['Phone', user?.phone || 'N/A']].map(([label, value]) => (
+          <div key={label} className="flex justify-between px-5 py-3">
+            <dt className="text-slate-500">{label}</dt>
+            <dd className="font-medium text-slate-900">{value}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
-  );
+    <div className="rounded-lg border border-slate-200 bg-white shadow">
+      <h2 className="border-b border-slate-200 px-5 py-4 text-sm font-semibold">Change password</h2>
+      <form onSubmit={handlePasswordChange} className="space-y-4 p-5">
+        {msg.text && <p className={`rounded-md px-3 py-2 ${msg.type === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>{msg.text}</p>}
+        {[['current', 'Current password'], ['new', 'New password'], ['confirm', 'Confirm new password']].map(([key, label]) => (
+          <label key={key} className="block text-xs text-slate-500">{label}
+            <input type="password" required className="mt-1 w-full" value={passwords[key]} onChange={e => setPasswords({ ...passwords, [key]: e.target.value })} />
+          </label>
+        ))}
+        <button type="submit" className="rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">Update password</button>
+      </form>
+    </div>
+  </div>
+);
 };
 
 export default StudentProfile;

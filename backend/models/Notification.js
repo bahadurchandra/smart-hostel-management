@@ -1,12 +1,11 @@
 import mongoose from 'mongoose';
+const { ObjectId } = mongoose.Schema.Types;
 
-const notificationSchema = new mongoose.Schema({
-  recipientRole: { type: String, enum: ['admin', 'staff', 'student'], required: true },
+export default mongoose.model('Notification', new mongoose.Schema({
+  recipient: { type: ObjectId, ref: 'User' },
+  recipientRole: { type: String, enum: ['admin', 'staff', 'student'] },
   title: { type: String, required: true },
   message: { type: String, required: true },
   type: { type: String, enum: ['info', 'warning', 'alert'], default: 'info' },
-  read: { type: Boolean, default: false },
-  createdAt: { type: Date, default: Date.now }
-});
-
-export default mongoose.model('Notification', notificationSchema);
+  readBy: [{ type: ObjectId, ref: 'User' }],
+}, { timestamps: true }));

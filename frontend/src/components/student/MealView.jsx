@@ -1,144 +1,105 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { Diet } from '../common/ui';
+
+const api = 'http://localhost:5000/api';
+const ist = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+const HOURS = { breakfast: '07', lunch: '10', dinner: '17' };
+const deadlineOf = (m) => new Date(`${m.date}T${HOURS[m.type]}:00:00+05:30`);
 
 const MealView = () => {
   const [meals, setMeals] = useState([]);
-  const [bookings, setBookings] = useState({}); // Store booking status by mealId
+  const [bookings, setBookings] = useState({});
+  const [vegOnly, setVegOnly] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const [now, setNow] = useState(new Date());
 
-  // Load Data
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(t); }, []);
+
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        // 1. Get all upcoming meals
-        const mealsRes = await axios.get('http://localhost:5000/api/meals');
-        setMeals(mealsRes.data);
-
-        // 2. Get my existing bookings
-        const bookingRes = await axios.get('http://localhost:5000/api/bookings/my');
-        
-        // Convert array to object for easier lookup: { mealId: 'booked' }
-        const bookingMap = {};
-        bookingRes.data.forEach(b => {
-          bookingMap[b.mealId] = b.status;
-        });
-        setBookings(bookingMap);
-
-      } catch (error) {
-        console.error("Error loading data", error);
-      }
-    };
-    fetchData();
+    Promise.all([axios.get(`${api}/meals`), axios.get(`${api}/bookings/my`), axios.get(`${api}/meals/diet`)])
+      .then(([m, b, d]) => {
+        setMeals(m.data);
+        setBookings(Object.fromEntries(b.data.map(x => [x.mealId, x])));
+        setVegOnly(d.data.vegOnly);
+      }).catch(console.error);
   }, []);
 
-  // Handle Booking
-  const handleBooking = async (mealId, status) => {
+  const book = async (mealId, status, diet) => {
     try {
-      await axios.post('http://localhost:5000/api/bookings', { mealId, status });
-      
-      // Update local state instantly (UI Optimistic update)
-      setBookings(prev => ({ ...prev, [mealId]: status }));
-      
-    } catch (error) {
-      alert("Booking failed: " + (error.response?.data?.message || "Server Error"));
-    }
+      const { data } = await axios.post(`${api}/bookings`, { mealId, status, diet });
+      setBookings(prev => ({ ...prev, [mealId]: data }));
+    } catch (error) { alert(error.response?.data?.message || 'Booking failed'); }
   };
 
-  // --- SMART FEATURE: Booking Cut-off Logic ---
-  const isBookingAllowed = (mealDate, mealType) => {
-    const now = new Date();
-    const deadline = new Date(mealDate); // Create date object from meal date string
-
-    // Set deadline times based on meal type
-    // Note: This assumes the mealDate string is properly parsed by the browser
-    if (mealType === 'breakfast') deadline.setHours(7, 0, 0, 0);   // Deadline: 7:00 AM same day
-    else if (mealType === 'lunch') deadline.setHours(10, 0, 0, 0); // Deadline: 10:00 AM same day
-    else if (mealType === 'dinner') deadline.setHours(17, 0, 0, 0); // Deadline: 5:00 PM same day
-    
-    // If "Now" is past the "Deadline", return false (Booking Closed)
-    // We also check if the date itself is in the past (e.g., yesterday's meals)
-    if (now > deadline) return false;
-    
-    return true;
+  const toggleVeg = async (value) => {
+    await axios.patch(`${api}/meals/diet`, { vegOnly: value });
+    setVegOnly(value);
   };
+
+  const left = (m) => {
+    const diff = deadlineOf(m) - now;
+    if (diff <= 0) return null;
+    const h = Math.floor(diff / 3600000);
+    return h > 24 ? `${Math.floor(h / 24)} days left` : `${h}h ${Math.floor((diff % 3600000) / 60000)}m left`;
+  };
+
+  const tomorrow = ist(new Date(Date.now() + 86400000));
+  const shown = (showAll ? meals.filter(m => m.date >= ist()) : meals.filter(m => m.date === tomorrow))
+    .sort((a, b) => a.date.localeCompare(b.date));
 
   return (
-    <div className="max-w-6xl mx-auto mt-6">
-      <h2 className="text-2xl font-bold mb-6 text-purple-700">Daily Menu & Booking</h2>
-      
-      {meals.length === 0 ? (
-        <p className="text-gray-500 text-center py-8">No meals posted for this week yet.</p>
-      ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {meals.map((meal) => {
-            const myStatus = bookings[meal._id]; // 'booked', 'skipped', or undefined
-            const isOpen = isBookingAllowed(meal.date, meal.type);
+    <div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <label className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2">
+          <input type="checkbox" checked={vegOnly} onChange={e => toggleVeg(e.target.checked)} /> I eat vegetarian only
+        </label>
+        <button onClick={() => setShowAll(!showAll)} className="rounded-md border border-slate-300 bg-white px-3 py-2 font-medium">{showAll ? 'Tomorrow only' : 'See full menu'}</button>
+      </div>
 
-            return (
-              <div key={meal._id} className={`bg-white rounded-lg shadow-md overflow-hidden border-t-4 transition-all hover:shadow-lg ${
-                myStatus === 'booked' ? 'border-green-500' : 
-                myStatus === 'skipped' ? 'border-red-500' : 'border-gray-300'
-              }`}>
-                
-                {/* Card Header */}
-                <div className="p-4 bg-gray-50 border-b flex justify-between items-center">
-                  <span className="font-bold text-gray-700 uppercase tracking-wide">{meal.type}</span>
-                  <span className="text-sm font-medium text-gray-500 bg-white px-2 py-1 rounded border">
-                    {meal.date}
-                  </span>
-                </div>
+      {shown.length === 0 && <p className="rounded-lg border border-slate-200 bg-white py-16 text-center text-slate-500">No meals posted yet.</p>}
 
-                {/* Card Body */}
-                <div className="p-4">
-                  <p className="text-gray-800 mb-6 h-12 overflow-hidden text-lg font-light">
-                    {meal.items.join(', ')}
-                  </p>
-
-                  {/* Buttons Section - CONDITIONAL RENDERING */}
-                  <div className="flex gap-2">
-                    {isOpen ? (
-                      <>
-                        <button
-                          onClick={() => handleBooking(meal._id, 'booked')}
-                          className={`flex-1 py-2 rounded font-semibold transition ${
-                            myStatus === 'booked' 
-                              ? 'bg-green-600 text-white shadow-inner' 
-                              : 'bg-green-50 text-green-700 hover:bg-green-100 border border-green-200'
-                          }`}
-                        >
-                          {myStatus === 'booked' ? '✔ Booked' : 'Book Meal'}
-                        </button>
-
-                        <button
-                          onClick={() => handleBooking(meal._id, 'skipped')}
-                          className={`flex-1 py-2 rounded font-semibold transition ${
-                            myStatus === 'skipped' 
-                              ? 'bg-red-600 text-white shadow-inner' 
-                              : 'bg-red-50 text-red-700 hover:bg-red-100 border border-red-200'
-                          }`}
-                        >
-                          {myStatus === 'skipped' ? '✖ Skipped' : 'Skip'}
-                        </button>
-                      </>
-                    ) : (
-                      // If Booking is Closed:
-                      <div className="w-full text-center bg-gray-100 text-gray-400 py-2 rounded border border-gray-200 font-medium italic">
-                        Booking Closed
-                      </div>
-                    )}
-                  </div>
-                  
-                  {/* Status Indicator Text */}
-                  {!isOpen && myStatus && (
-                    <p className="text-center text-xs mt-2 text-gray-400">
-                      You {myStatus} this meal.
-                    </p>
-                  )}
-                </div>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {shown.map(meal => {
+          const mine = bookings[meal._id];
+          const open = now < deadlineOf(meal);
+          const hasNonVeg = meal.dishes?.some(d => d.diet === 'nonveg') && !vegOnly;
+          const plates = hasNonVeg
+            ? [['veg', 'Veg', meal.price], ['nonveg', 'Non-veg', meal.nonVegPrice ?? meal.price]]
+            : [['veg', 'Book', meal.price]];
+          return (
+            <div key={meal._id} className="flex flex-col rounded-lg border border-slate-200 bg-white p-5 shadow">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold capitalize">{meal.type}</h3>
+                <span className="text-xs text-slate-500">{meal.date}</span>
               </div>
-            );
-          })}
-        </div>
-      )}
+              <ul className="mt-3 flex-1 space-y-1">
+                {meal.dishes?.length
+                  ? meal.dishes.filter(d => !(vegOnly && d.diet === 'nonveg')).map(d => <li key={d.dishId} className="flex items-center gap-2"><Diet diet={d.diet} /> {d.name}</li>)
+                  : <li>{meal.items.join(', ')}</li>}
+              </ul>
+              <p className={`my-3 text-xs ${open ? 'text-amber-700' : 'text-slate-400'}`}>{open ? left(meal) : 'Booking closed'}</p>
+              {open && (
+                <div className="flex flex-wrap gap-2">
+                  {plates.map(([diet, label, price]) => {
+                    const on = mine?.status === 'booked' && mine.diet === diet;
+                    return (
+                      <button key={diet} onClick={() => book(meal._id, 'booked', diet)}
+                        className={`flex-1 rounded-md border py-2 font-medium ${on ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 hover:bg-slate-50'}`}>
+                        {on ? `${label} booked` : `${label} · ₹${price}`}
+                      </button>
+                    );
+                  })}
+                  <button onClick={() => book(meal._id, 'skipped', 'veg')}
+                    className={`flex-1 rounded-md border py-2 font-medium ${mine?.status === 'skipped' ? 'border-slate-800 bg-slate-800 text-white' : 'border-slate-300 hover:bg-slate-50'}`}>
+                    {mine?.status === 'skipped' ? 'Skipped' : 'Skip'}
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 };

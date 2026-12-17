@@ -31,23 +31,17 @@ const StaffAttendance = () => {
   };
 
   return (
-    <div className="bg-white p-6 rounded shadow flex items-center justify-between mb-8 border-l-4 border-green-500">
-      <div>
-        <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-          <FaClock className="text-green-600" /> Staff Attendance
-        </h2>
-        <p className="text-sm text-gray-500">Mark your daily presence in the kitchen.</p>
-        {msg && <p className={`text-sm mt-2 font-bold ${status === 'success' ? 'text-green-600' : 'text-red-600'}`}>{msg}</p>}
-      </div>
-      <button 
-        onClick={handleClockIn} 
-        disabled={status === 'loading' || status === 'success'}
-        className={`px-6 py-3 rounded text-white font-bold shadow-lg transition transform active:scale-95 flex items-center gap-2 ${status === 'success' ? 'bg-gray-400' : 'bg-green-600 hover:bg-green-700'}`}
-      >
-        <FaMapMarkerAlt /> {status === 'loading' ? 'Locating...' : status === 'success' ? 'Present' : 'Clock In'}
-      </button>
+  <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow">
+    <div>
+      <h2 className="text-sm font-semibold">Staff attendance</h2>
+      <p className="mt-1 text-slate-500">Mark your presence for today.</p>
+      {msg && <p className={`mt-2 ${status === 'success' ? 'text-emerald-700' : 'text-rose-700'}`}>{msg}</p>}
     </div>
-  );
+    <button onClick={handleClockIn} disabled={status === 'loading' || status === 'success'} className="rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
+      {status === 'loading' ? 'Locating...' : status === 'success' ? 'Present' : 'Clock in'}
+    </button>
+  </div>
+);
 };
 
 export default StaffAttendance;

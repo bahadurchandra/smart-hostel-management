@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { FaUserClock, FaSignOutAlt, FaHistory, FaPlus, FaSearch } from 'react-icons/fa';
+import useTable from '../common/useTable';
 
 const VisitorManagement = () => {
   const [visitors, setVisitors] = useState([]);
@@ -8,6 +9,8 @@ const VisitorManagement = () => {
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({ name: '', phone: '', purpose: '', visitingStudent: '' });
   const [msg, setMsg] = useState('');
+
+  const [rows, controls] = useTable(visitors, ['name', 'phone', 'purpose']);
 
   const fetchVisitors = async () => {
     try {
@@ -22,6 +25,9 @@ const VisitorManagement = () => {
   };
 
   useEffect(() => { fetchVisitors(); }, [activeTab]);
+
+  const [students, setStudents] = useState([]);
+useEffect(() => { axios.get('http://localhost:5000/api/users').then(r => setStudents(r.data.filter(u => u.role === 'student'))).catch(console.error); }, []);
 
   const handleEntry = async (e) => {
     e.preventDefault();
@@ -47,104 +53,57 @@ const VisitorManagement = () => {
   };
 
   return (
-    <div className="bg-white p-6 rounded shadow border-t-4 border-purple-600 h-full">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl font-bold flex items-center gap-2">
-          <FaUserClock /> Visitor Log
-        </h2>
-        <div className="flex gap-2">
-          <button 
-            onClick={() => setActiveTab('active')} 
-            className={`px-3 py-1 rounded text-sm font-bold ${activeTab === 'active' ? 'bg-purple-100 text-purple-700' : 'text-gray-500'}`}
-          >
-            Active
-          </button>
-          <button 
-            onClick={() => setActiveTab('history')} 
-            className={`px-3 py-1 rounded text-sm font-bold ${activeTab === 'history' ? 'bg-purple-100 text-purple-700' : 'text-gray-500'}`}
-          >
-            History
-          </button>
-          <button 
-            onClick={() => setShowForm(!showForm)} 
-            className="ml-2 bg-purple-600 text-white px-3 py-1 rounded text-sm font-bold flex items-center gap-1 hover:bg-purple-700"
-          >
-            <FaPlus /> New Entry
-          </button>
-        </div>
+  <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+      <div className="flex rounded-md bg-slate-100 p-1">
+        {[['active', 'Currently inside'], ['history', 'History']].map(([id, label]) => (
+          <button key={id} onClick={() => setActiveTab(id)}
+            className={`rounded px-3 py-1.5 font-medium ${activeTab === id ? 'bg-white text-slate-900 shadow' : 'text-slate-500'}`}>{label}</button>
+        ))}
       </div>
-
-      {msg && <div className="mb-4 p-2 bg-blue-50 text-blue-700 text-sm rounded">{msg}</div>}
-
-      {/* Entry Form */}
-      {showForm && (
-        <form onSubmit={handleEntry} className="mb-6 p-4 bg-gray-50 rounded border border-gray-200 animate-fade-in">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <input 
-              placeholder="Visitor Name" required 
-              className="border p-2 rounded text-sm"
-              value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})}
-            />
-            <input 
-              placeholder="Phone Number" required 
-              className="border p-2 rounded text-sm"
-              value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})}
-            />
-            <input 
-              placeholder="Purpose / Student Name" required 
-              className="border p-2 rounded text-sm"
-              value={formData.purpose} onChange={e => setFormData({...formData, purpose: e.target.value})}
-            />
-            <button className="bg-purple-600 text-white rounded font-bold text-sm">Log Entry</button>
-          </div>
-        </form>
-      )}
-
-      {/* List */}
-      <div className="overflow-x-auto">
-        <table className="min-w-full text-sm text-left">
-          <thead className="bg-gray-100 text-gray-600 uppercase">
-            <tr>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Phone</th>
-              <th className="px-4 py-3">Purpose</th>
-              <th className="px-4 py-3">Check In</th>
-              <th className="px-4 py-3 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visitors.length === 0 ? (
-                <tr><td colSpan="5" className="text-center py-4 text-gray-400">No records found.</td></tr>
-            ) : visitors.map(v => (
-              <tr key={v._id} className="border-b hover:bg-gray-50">
-                <td className="px-4 py-3 font-medium">{v.name}</td>
-                <td className="px-4 py-3 text-gray-500">{v.phone}</td>
-                <td className="px-4 py-3">{v.purpose}</td>
-                <td className="px-4 py-3 text-gray-500">
-                    {new Date(v.checkInTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                    <span className="block text-xs">{new Date(v.checkInTime).toLocaleDateString()}</span>
-                </td>
-                <td className="px-4 py-3 text-right">
-                  {v.status === 'active' ? (
-                    <button 
-                        onClick={() => handleExit(v._id)}
-                        className="bg-red-100 text-red-600 px-3 py-1 rounded text-xs font-bold hover:bg-red-200 flex items-center gap-1 ml-auto"
-                    >
-                        <FaSignOutAlt /> Check Out
-                    </button>
-                  ) : (
-                    <span className="text-gray-400 text-xs">
-                        Out: {new Date(v.checkOutTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                    </span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-2 rounded-md bg-blue-600 px-3 py-2 font-medium text-white hover:bg-blue-700">
+        <FaPlus /> New entry
+      </button>
     </div>
-  );
+    {msg && <p className="border-b border-slate-200 bg-blue-50 px-5 py-3 text-blue-800">{msg}</p>}
+    {showForm && (
+      <form onSubmit={handleEntry} className="grid gap-3 border-b border-slate-200 bg-slate-50 p-5 md:grid-cols-4">
+        {[['name', 'Visitor name'], ['phone', 'Phone number'], ['purpose', 'Purpose / student name']].map(([key, label]) => (
+          <input key={key} required placeholder={label} value={formData[key]} onChange={e => setFormData({ ...formData, [key]: e.target.value })} />
+        ))}
+        <select value={formData.visitingStudent} onChange={e => setFormData({ ...formData, visitingStudent: e.target.value })}>
+  <option value="">Not visiting a student</option>
+  {students.map(s => <option key={s._id} value={s._id}>{s.name} ({s.room})</option>)}
+</select>
+        <button className="rounded-md bg-slate-900 px-3 py-2 font-medium text-white">Log entry</button>
+      </form>
+    )}
+    {controls}
+    <div className="overflow-x-auto">
+      <table>
+        <thead className="bg-slate-50"><tr><th>Name</th><th>Phone</th><th>Purpose</th><th>Check in</th><th>Action</th></tr></thead>
+        <tbody>
+          {rows.length === 0 && <tr><td colSpan="5" className="py-16 text-center text-slate-500">No visitors to show.</td></tr>}
+          {rows.map(v => (
+            <tr key={v._id} className="hover:bg-slate-50">
+              <td className="font-medium text-slate-900">{v.name}</td>
+              <td>{v.phone}</td>
+              <td>{v.purpose}</td>
+              <td>{new Date(v.checkInTime).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</td>
+              <td>
+                {v.status === 'active' ? (
+                  <button onClick={() => handleExit(v._id)} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium hover:bg-slate-100">Check out</button>
+                ) : (
+                  <span className="text-slate-500">Out {new Date(v.checkOutTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+);
 };
 
 export default VisitorManagement;

@@ -2,13 +2,15 @@ import User from '../models/User.js';
 import Booking from '../models/Booking.js';
 import Attendance from '../models/Attendance.js';
 import SystemSettings from '../models/SystemSettings.js';
+import Leave from '../models/Leave.js';
 import bcrypt from 'bcryptjs';
+import { istDate } from '../utils/date.js';
 
 // @desc    Get Admin Dashboard Stats
 // @route   GET /api/admin/stats
 export const getDashboardStats = async (req, res) => {
   try {
-    const today = new Date().toISOString().split('T')[0];
+    const today = istDate();
 
     // 1. Counts
     const totalStudents = await User.countDocuments({ role: 'student', approved: true });
@@ -20,14 +22,16 @@ export const getDashboardStats = async (req, res) => {
     const presentRecords = await Attendance.find({ date: today }).select('studentId');
     const presentIds = presentRecords.map(p => p.studentId.toString());
 
-    const absentees = allStudents.filter(s => !presentIds.includes(s._id.toString()));
+   const day = new Date(today);
+const leaveIds = (await Leave.find({ status: 'approved', startDate: { $lte: day }, endDate: { $gte: day } })).map(l => String(l.studentId));
+const missing = allStudents.filter(s => !presentIds.includes(String(s._id)));
+const onLeave = missing.filter(s => leaveIds.includes(String(s._id)));
+const absentees = missing.filter(s => !leaveIds.includes(String(s._id)));
 
     // 3. Attendance Trend (Last 7 Days)
     const last7Days = [];
     for (let i = 6; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const dayStr = d.toISOString().split('T')[0];
+        const dayStr = istDate(new Date(Date.now() - i * 86400000));
         const count = await Attendance.countDocuments({ date: dayStr });
         last7Days.push({ date: dayStr, count });
     }
@@ -38,7 +42,8 @@ export const getDashboardStats = async (req, res) => {
       presentCount,
       absentCount: absentees.length,
       absentees, 
-      attendanceTrend: last7Days
+      attendanceTrend: last7Days,
+      onLeave
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

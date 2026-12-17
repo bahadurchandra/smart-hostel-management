@@ -59,7 +59,7 @@ export const getVisitorHistory = async (req, res) => {
     const visitors = await Visitor.find({})
       .populate('visitingStudent', 'name room')
       .sort({ checkInTime: -1 })
-      .limit(50); // Limit to last 50
+      .limit(500); // Limit to last 50
     res.json(visitors);
   } catch (error) {
     res.status(500).json({ message: error.message });

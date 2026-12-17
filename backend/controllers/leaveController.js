@@ -1,4 +1,5 @@
 import Leave from '../models/Leave.js';
+import Notification from '../models/Notification.js';
 
 // @desc    Apply for Leave (Student)
 // @route   POST /api/leaves
@@ -51,7 +52,8 @@ export const updateLeaveStatus = async (req, res) => {
 
     leave.status = status;
     await leave.save();
-    
+    await Notification.create({ recipient: leave.studentId, title: `Leave ${status}`, message: leave.reason });
+
     // In a real app, you might trigger a notification here
     
     res.json(leave);

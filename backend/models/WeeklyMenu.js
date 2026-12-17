@@ -8,7 +8,8 @@ const weeklyMenuSchema = new mongoose.Schema({
   },
   type: { type: String, enum: ['breakfast', 'lunch', 'dinner'], required: true },
   items: { type: [String], required: true },
-  price: { type: Number, default: 50 }
+  price: { type: Number, default: 50 },
+  dishes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Dish' }],
 }, { timestamps: true });
 
 // Ensure one template per day/type (e.g., only one Monday Breakfast)

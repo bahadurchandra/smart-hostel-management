@@ -9,6 +9,7 @@ const generateToken = (id) => {
 // @desc    Register a new student
 // @route   POST /api/auth/register
 export const registerUser = async (req, res) => {
+  if (!req.body.password || req.body.password.length < 8) return res.status(400).json({ message: 'Password must be at least 8 characters' });
   const { name, email, password, room, phone, guardianName } = req.body;
 
   try {
@@ -90,6 +91,7 @@ export const getMe = async (req, res) => {
 // @desc    Change Password
 // @route   PUT /api/auth/change-password
 export const changePassword = async (req, res) => {
+  if (!req.body.password || req.body.password.length < 8) return res.status(400).json({ message: 'Password must be at least 8 characters' });
   const { currentPassword, newPassword } = req.body;
   try {
     const user = await User.findById(req.user._id);

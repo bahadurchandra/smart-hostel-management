@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { FaCalendarAlt, FaSearch } from 'react-icons/fa';
+import useTable from '../common/useTable';
 
 const MealHistory = () => {
   const [history, setHistory] = useState([]);
   const [filterDate, setFilterDate] = useState('');
   const [loading, setLoading] = useState(false);
+  const [rows, controls] = useTable(history, ['date', 'type', 'items']);
 
   const fetchHistory = async () => {
     setLoading(true);
@@ -51,70 +53,35 @@ const MealHistory = () => {
   }, [filterDate]); // Refetch when date changes
 
   return (
-    <div className="bg-white p-6 rounded shadow border-t-4 border-blue-600">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-          <FaCalendarAlt /> Meal Booking History
-        </h2>
-        <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-500">Filter by Date:</span>
-            <input 
-                type="date" 
-                className="border p-2 rounded text-sm"
-                value={filterDate}
-                onChange={(e) => setFilterDate(e.target.value)}
-            />
-            {filterDate && (
-                <button 
-                    onClick={() => setFilterDate('')}
-                    className="text-sm text-blue-600 underline"
-                >
-                    Clear
-                </button>
-            )}
-        </div>
-      </div>
-
-      {loading ? (
-        <p className="text-gray-500 text-center py-10">Loading history...</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-gray-100 text-gray-700 uppercase">
-              <tr>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Menu Items</th>
-                <th className="px-4 py-3 text-center">Total Booked</th>
-                <th className="px-4 py-3 text-center">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.length === 0 ? (
-                <tr>
-                    <td colSpan="5" className="text-center py-4 text-gray-500">No records found.</td>
-                </tr>
-              ) : (
-                history.map((meal) => (
-                  <tr key={meal._id} className="border-b hover:bg-gray-50">
-                    <td className="px-4 py-3 font-medium">{meal.date}</td>
-                    <td className="px-4 py-3 capitalize">{meal.type}</td>
-                    <td className="px-4 py-3 text-gray-600">{meal.items.join(', ')}</td>
-                    <td className="px-4 py-3 text-center font-bold text-blue-700 text-lg">
-                        {meal.bookedCount}
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                        <span className="bg-green-100 text-green-800 px-2 py-1 rounded text-xs">Completed</span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
+  <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow">
+    <div className="flex items-center justify-end gap-3 border-b border-slate-200 px-5 py-3">
+      <input type="date" value={filterDate} onChange={e => setFilterDate(e.target.value)} />
+      {filterDate && <button onClick={() => setFilterDate('')} className="text-blue-600">Clear</button>}
     </div>
-  );
+    {loading ? <p className="py-16 text-center text-slate-500">Loading history...</p> : (
+      <>
+      {controls}
+      <div className="overflow-x-auto">
+        <table>
+          <thead className="bg-slate-50"><tr><th>Date</th><th>Meal</th><th>Menu</th><th>Booked</th><th>Status</th></tr></thead>
+          <tbody>
+            {rows.length === 0 && <tr><td colSpan="5" className="py-16 text-center text-slate-500">No records found.</td></tr>}
+            {rows.map(meal => (
+              <tr key={meal._id} className="hover:bg-slate-50">
+                <td>{meal.date}</td>
+                <td className="font-medium capitalize">{meal.type}</td>
+                <td>{meal.items.join(', ')}</td>
+                <td className="font-semibold">{meal.bookedCount}</td>
+                <td><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">Completed</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      </>
+    )}
+  </div>
+);
 };
 
 export default MealHistory;

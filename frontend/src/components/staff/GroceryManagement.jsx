@@ -49,135 +49,63 @@ const GroceryManagement = () => {
   };
 
   return (
-    <div className="bg-white p-6 rounded shadow max-w-5xl mx-auto mt-6">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-           <FaBoxOpen /> Pantry Inventory
-        </h2>
-        <div className="flex gap-2">
-           <button 
-            onClick={() => setShowHistory(!showHistory)}
-            className="bg-blue-100 text-blue-700 px-4 py-2 rounded hover:bg-blue-200 flex items-center gap-2"
-          >
-            <FaHistory /> {showHistory ? 'Hide History' : 'Audit Logs'}
-          </button>
-          <button 
-            onClick={() => setShowAddForm(!showAddForm)}
-            className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
-          >
-            {showAddForm ? 'Cancel' : '+ Add Item'}
-          </button>
-        </div>
+  <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow">
+    <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+      <h2 className="text-sm font-semibold">{showHistory ? 'Audit log' : 'Pantry stock'}</h2>
+      <div className="flex gap-2">
+        <button onClick={() => setShowHistory(!showHistory)} className="rounded-md border border-slate-300 px-3 py-2 font-medium">{showHistory ? 'Back to stock' : 'Audit log'}</button>
+        <button onClick={() => setShowAddForm(!showAddForm)} className="rounded-md bg-blue-600 px-3 py-2 font-medium text-white">{showAddForm ? 'Cancel' : 'Add item'}</button>
       </div>
-
-      {/* Add Form */}
-      {showAddForm && (
-        <form onSubmit={handleAdd} className="bg-green-50 p-4 rounded mb-6 border border-green-200 animate-fade-in">
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <input type="text" placeholder="Item Name" required className="border p-2 rounded"
-              onChange={e => setNewItem({...newItem, name: e.target.value})} />
-            <select className="border p-2 rounded" onChange={e => setNewItem({...newItem, category: e.target.value})}>
-              <option value="grain">Grain/Rice</option>
-              <option value="vegetable">Vegetable</option>
-              <option value="dairy">Dairy</option>
-              <option value="spice">Spice</option>
-              <option value="other">Other</option>
-            </select>
-            <input type="number" placeholder="Qty" required className="border p-2 rounded"
-              onChange={e => setNewItem({...newItem, quantity: e.target.value})} />
-            <input type="text" placeholder="Unit (kg/L)" required className="border p-2 rounded"
-              onChange={e => setNewItem({...newItem, unit: e.target.value})} />
-            <button type="submit" className="bg-green-600 text-white rounded font-bold">Save</button>
-          </div>
-        </form>
-      )}
-
-      {/* VIEW 1: INVENTORY TABLE */}
-      {!showHistory && (
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-sm text-left">
-            <thead className="bg-gray-100 text-gray-700 uppercase">
-              <tr>
-                <th className="px-4 py-3">Item</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Stock Level</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-center">Actions</th>
+    </div>
+    {showAddForm && (
+      <form onSubmit={handleAdd} className="grid gap-3 border-b border-slate-200 bg-slate-50 p-5 md:grid-cols-5">
+        <input placeholder="Item name" required onChange={e => setNewItem({ ...newItem, name: e.target.value })} />
+        <select onChange={e => setNewItem({ ...newItem, category: e.target.value })}>
+          {['grain', 'vegetable', 'dairy', 'spice', 'other'].map(c => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <input type="number" placeholder="Quantity" required onChange={e => setNewItem({ ...newItem, quantity: e.target.value })} />
+        <input placeholder="Unit (kg, L)" required onChange={e => setNewItem({ ...newItem, unit: e.target.value })} />
+        <button type="submit" className="rounded-md bg-slate-900 font-medium text-white">Save</button>
+      </form>
+    )}
+    {!showHistory ? (
+      <div className="overflow-x-auto">
+        <table>
+          <thead className="bg-slate-50"><tr><th>Item</th><th>Category</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            {items.map(item => (
+              <tr key={item._id} className="hover:bg-slate-50">
+                <td className="font-medium text-slate-900">{item.name}</td>
+                <td className="capitalize">{item.category}</td>
+                <td>{item.quantity} {item.unit}</td>
+                <td><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${item.quantity <= item.minLevel ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`}>{item.quantity <= item.minLevel ? 'Low' : 'In stock'}</span></td>
+                <td>
+                  <div className="flex gap-2">
+                    {[['consumed', 'Use'], ['restocked', 'Restock']].map(([action, label]) => (
+                      <button key={action} onClick={() => handleUpdate(item._id, 0, action)} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium">{label}</button>
+                    ))}
+                  </div>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => {
-                const isLow = item.quantity <= item.minLevel;
-                return (
-                  <tr key={item._id} className="border-b hover:bg-gray-50">
-                    <td className="px-4 py-3 font-medium">{item.name}</td>
-                    <td className="px-4 py-3 capitalize">{item.category}</td>
-                    <td className="px-4 py-3 font-bold text-lg">
-                      {item.quantity} <span className="text-xs font-normal text-gray-500">{item.unit}</span>
-                    </td>
-                    <td className="px-4 py-3">
-                      {isLow ? (
-                        <span className="bg-red-100 text-red-800 px-2 py-1 rounded text-xs font-bold animate-pulse">
-                          ⚠ Low
-                        </span>
-                      ) : (
-                        <span className="bg-green-100 text-green-800 px-2 py-1 rounded text-xs">OK</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 flex gap-2 justify-center">
-                      <button 
-                        onClick={() => handleUpdate(item._id, 0, 'consumed')}
-                        className="text-red-600 hover:text-red-800 border px-2 py-1 rounded text-xs"
-                      >
-                        - Use
-                      </button>
-                      <button 
-                        onClick={() => handleUpdate(item._id, 0, 'restocked')}
-                        className="text-blue-600 hover:text-blue-800 border px-2 py-1 rounded text-xs"
-                      >
-                        + Add
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* VIEW 2: HISTORY LOGS */}
-      {showHistory && (
-        <div className="space-y-4">
-          <h3 className="text-lg font-bold text-gray-600 border-b pb-2">Recent Audit Logs</h3>
-          {items.flatMap(item => 
-            item.usageHistory.map(log => ({ ...log, itemName: item.name, itemUnit: item.unit }))
-          )
-          .sort((a, b) => new Date(b.date) - new Date(a.date)) // Sort by newest
-          .slice(0, 50) // Show last 50 logs
-          .map((log, index) => (
-            <div key={index} className="flex justify-between items-center p-3 bg-gray-50 rounded border-l-4 border-gray-400">
-              <div>
-                <p className="font-bold text-gray-800">
-                   {log.itemName} 
-                   <span className={log.changeAmount > 0 ? "text-green-600 ml-2" : "text-red-600 ml-2"}>
-                     {log.changeAmount > 0 ? '+' : ''}{log.changeAmount} {log.itemUnit}
-                   </span>
-                </p>
-                <p className="text-xs text-gray-500 capitalize">
-                  Action: {log.action.replace('_', ' ')}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-xs text-gray-500">{new Date(log.date).toLocaleString()}</p>
-              </div>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ) : (
+      <div className="divide-y divide-slate-100">
+        {items.flatMap(item => item.usageHistory.map(log => ({ ...log, itemName: item.name, itemUnit: item.unit })))
+          .sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 50)
+          .map((log, i) => (
+            <div key={i} className="flex justify-between gap-3 px-5 py-3">
+              <p><strong>{log.itemName}</strong> {log.changeAmount > 0 ? '+' : ''}{log.changeAmount} {log.itemUnit} <span className="text-slate-500">({log.action.replace('_', ' ')})</span></p>
+              <span className="text-xs text-slate-400">{new Date(log.date).toLocaleString()}</span>
             </div>
           ))}
-          {items.length === 0 && <p>No history available.</p>}
-        </div>
-      )}
-    </div>
-  );
+        {items.length === 0 && <p className="p-5 text-slate-500">No history available.</p>}
+      </div>
+    )}
+  </div>
+);
 };
 
 export default GroceryManagement;

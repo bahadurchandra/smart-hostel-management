@@ -2,12 +2,13 @@ import Attendance from '../models/Attendance.js';
 import Leave from '../models/Leave.js';
 import SystemSettings from '../models/SystemSettings.js'; // <-- New Import
 import { getDistance } from 'geolib';
+import { istDate } from '../utils/date.js';
 
 // @desc    Mark Attendance (with Dynamic Geofencing)
 // @route   POST /api/attendance
 export const markAttendance = async (req, res) => {
   const { lat, lng } = req.body;
-  const today = new Date().toISOString().split('T')[0];
+  const today = istDate();
 
   try {
     // 1. Check if already marked
@@ -70,4 +71,19 @@ export const getMyStats = async (req, res) => {
     const pendingLeaves = await Leave.countDocuments({ studentId: req.user._id, status: 'pending' });
     res.json({ totalPresent, pendingLeaves });
   } catch (error) { res.status(500).json({ message: error.message }); }
+};
+
+
+export const getHistory = async (req, res) => {
+  const { month } = req.query; // YYYY-MM
+  const start = new Date(`${month}-01`);
+  const end = new Date(start); end.setUTCMonth(end.getUTCMonth() + 1);
+  const days = {};
+  const leaves = await Leave.find({ studentId: req.user._id, status: 'approved', startDate: { $lt: end }, endDate: { $gte: start } });
+  leaves.forEach(l => {
+    for (let d = new Date(l.startDate); d <= l.endDate; d.setUTCDate(d.getUTCDate() + 1)) days[d.toISOString().slice(0, 10)] = 'leave';
+  });
+  const records = await Attendance.find({ studentId: req.user._id, date: { $regex: `^${month}` } });
+  records.forEach(r => { days[r.date] = 'present'; });
+  res.json(days);
 };

@@ -21,7 +21,7 @@ const Header = ({ title }) => {
 
   return (
     <header className="bg-white text-gray-800 p-4 flex justify-between items-center shadow-sm border-b sticky top-0 z-50">
-      <h1 className="text-xl font-bold text-blue-800 ml-4">{title || 'Smart Hostel'}</h1>
+      <h1 className="text-xl font-semibold text-blue-800 ml-4">{title || 'Smart Hostel'}</h1>
       
       <div className="flex items-center gap-6 mr-4">
         {/* Notification Bell */}
@@ -33,8 +33,8 @@ const Header = ({ title }) => {
           
           {/* Dropdown */}
           {showNotifs && (
-            <div className="absolute right-0 mt-2 w-72 bg-white border rounded shadow-xl z-50 animate-fade-in">
-              <div className="p-3 border-b bg-gray-50 font-bold text-sm">Notifications</div>
+            <div className="absolute right-0 mt-2 w-72 bg-white border rounded shadow-lg z-50 animate-fade-in">
+              <div className="p-3 border-b bg-gray-50 font-semibold text-sm">Notifications</div>
               <div className="max-h-64 overflow-y-auto">
                 {notifications.map(n => (
                   <div key={n.id} className={`p-3 border-b text-sm ${n.type === 'alert' ? 'bg-red-50 text-red-800' : 'hover:bg-gray-50'}`}>
@@ -49,12 +49,12 @@ const Header = ({ title }) => {
 
         <div className="flex items-center gap-3">
           <div className="text-right hidden md:block">
-            <p className="text-sm font-bold">{user?.name}</p>
+            <p className="text-sm font-semibold">{user?.name}</p>
             <p className="text-xs text-gray-500 capitalize">{user?.role}</p>
           </div>
           <button 
             onClick={handleLogout}
-            className="bg-red-100 text-red-600 hover:bg-red-200 px-4 py-2 rounded text-sm font-bold"
+            className="bg-red-100 text-red-600 hover:bg-red-200 px-4 py-2 rounded text-sm font-semibold"
           >
             Logout
           </button>

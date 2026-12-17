@@ -42,28 +42,20 @@ const AttendancePanel = () => {
   };
 
   return (
-    <div className="bg-white p-6 rounded shadow-md border-t-4 border-blue-500 mb-6">
-      <h2 className="text-xl font-bold mb-4">Smart Attendance</h2>
-      
-      <p className="text-gray-600 mb-4 text-sm">
-        Click below to verify your location and mark attendance.
-        You must be within 100m of the hostel.
-      </p>
-
-      {message && <div className="bg-green-100 text-green-700 p-3 rounded mb-3">{message}</div>}
-      {error && <div className="bg-red-100 text-red-700 p-3 rounded mb-3">{error}</div>}
-
-      <button
-        onClick={handleMarkAttendance}
-        disabled={loading}
-        className={`w-full py-2 rounded font-bold text-white transition ${
-          loading ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'
-        }`}
-      >
-        {loading ? 'Locating...' : '📍 Mark My Attendance'}
+  <div className="rounded-lg border border-slate-200 bg-white p-5 shadow">
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h2 className="text-sm font-semibold">Today's attendance</h2>
+        <p className="mt-1 text-slate-500">You must be within 100m of the hostel.</p>
+      </div>
+      <button onClick={handleMarkAttendance} disabled={loading} className="rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
+        {loading ? 'Locating...' : 'Mark attendance'}
       </button>
     </div>
-  );
+    {message && <p className="mt-4 rounded-md bg-emerald-50 px-3 py-2 text-emerald-700">{message}</p>}
+    {error && <p className="mt-4 rounded-md bg-rose-50 px-3 py-2 text-rose-700">{error}</p>}
+  </div>
+);
 };
 
 export default AttendancePanel;
