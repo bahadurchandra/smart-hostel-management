@@ -16,6 +16,11 @@ const plan = async (dishIds = []) => {
   };
 };
 const given = (v, auto) => (v === '' || v == null ? auto : Number(v));
+const extras = (b) => ({
+  cutoff: /^([01]\d|2[0-3]):[0-5]\d$/.test(b.cutoff) ? b.cutoff : undefined,
+  maxPlates: Number(b.maxPlates) > 0 ? Number(b.maxPlates) : undefined,
+  note: String(b.note || '').trim().slice(0, 120) || undefined,
+});
 
 // @desc    Add a meal to the menu (Staff only)
 // @route   POST /api/meals
@@ -24,7 +29,7 @@ export const addMeal = async (req, res) => {
   try {
     const p = await plan(dishIds);
     if (p.dishes.length === 0) return res.status(400).json({ message: 'Choose at least one dish' });
-    const meal = await Meal.create({ date, type, ...p, price: given(price, p.price), nonVegPrice: given(nonVegPrice, p.nonVegPrice), createdBy: req.user._id });
+    const meal = await Meal.create({ date, type, ...p,...extras(req.body), price: given(price, p.price), nonVegPrice: given(nonVegPrice, p.nonVegPrice), createdBy: req.user._id });
     res.status(201).json(meal);
   } catch (error) {
     res.status(400).json({ message: 'Meal already exists for this slot or invalid data' });
@@ -153,7 +158,7 @@ export const updateMeal = async (req, res) => {
     const p = await plan(dishIds);
     if (p.dishes.length === 0) return res.status(400).json({ message: 'Choose at least one dish' });
 
-    Object.assign(meal, { dishes: p.dishes, items: p.items, price: given(price, p.price), nonVegPrice: given(nonVegPrice, p.nonVegPrice) });
+    Object.assign(meal, { dishes: p.dishes, items: p.items, price: given(price, p.price), nonVegPrice: given(nonVegPrice, p.nonVegPrice) ,...extras(req.body), });
     await meal.save();
 
     if (!p.dishes.some(d => d.diet === 'nonveg')) {
@@ -183,4 +188,18 @@ export const deleteMeal = async (req, res) => {
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
+};
+
+export const getCounts = async (req, res) => {
+  const rows = await Booking.aggregate([
+    { $match: { status: 'booked', date: { $gte: String(req.query.from || '') } } },
+    { $group: { _id: { meal: '$mealId', diet: '$diet' }, n: { $sum: 1 } } },
+  ]);
+  const out = {};
+  rows.forEach(r => {
+    const id = String(r._id.meal);
+    out[id] = out[id] || { veg: 0, nonveg: 0 };
+    out[id][r._id.diet] = r.n;
+  });
+  res.json(out);
 };

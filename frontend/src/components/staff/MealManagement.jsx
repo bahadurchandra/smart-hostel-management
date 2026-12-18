@@ -5,9 +5,12 @@ import { Diet } from '../common/ui';
 const api = '';
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const types = ['breakfast', 'lunch', 'dinner'];
+const DEFAULT_CUTOFF = { breakfast: '07:00', lunch: '10:00', dinner: '17:00' };
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+const pretty = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
 const box = 'rounded-lg border border-slate-200 bg-white shadow';
 const btn = 'rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700';
+const blank = { date: '', type: 'breakfast', dishIds: [], cutoff: '', maxPlates: '', note: '' };
 
 const DishPicker = ({ dishes, value, onChange }) => (
   <div className="flex flex-wrap gap-2">
@@ -29,15 +32,18 @@ const MealManagement = () => {
   const [meals, setMeals] = useState([]);
   const [dishes, setDishes] = useState([]);
   const [template, setTemplate] = useState({});
-  const [form, setForm] = useState({ date: '', type: 'breakfast', dishIds: [], price: '', nonVegPrice: '' });
+  const [counts, setCounts] = useState({});
+  const [form, setForm] = useState(blank);
   const [applyDate, setApplyDate] = useState('');
   const [preview, setPreview] = useState(null);
   const [editing, setEditing] = useState(null);
-  const blank = { date: '', type: 'breakfast', dishIds: [], price: '', nonVegPrice: '' };
 
   const load = async () => {
-    const [m, d, t] = await Promise.all([axios.get(`${api}/meals`), axios.get(`${api}/dishes`), axios.get(`${api}/meals/template`)]);
-    setMeals(m.data); setDishes(d.data);
+    const [m, d, t, c] = await Promise.all([
+      axios.get(`${api}/meals`), axios.get(`${api}/dishes`), axios.get(`${api}/meals/template`),
+      axios.get(`${api}/meals/counts?from=${today()}`),
+    ]);
+    setMeals(m.data); setDishes(d.data); setCounts(c.data);
     setTemplate(Object.fromEntries(t.data.map(s => [`${s.day}-${s.type}`, s.dishes || []])));
   };
   useEffect(() => { load().catch(console.error); }, []);
@@ -47,24 +53,25 @@ const MealManagement = () => {
   };
 
   const submit = (e) => {
-  e.preventDefault();
-  run(async () => {
-    if (editing) await axios.put(`${api}/meals/${editing}`, form);
-    else await axios.post(`${api}/meals`, form);
-    setEditing(null); setForm(blank); await load();
+    e.preventDefault();
+    run(async () => {
+      if (editing) await axios.put(`${api}/meals/${editing}`, form);
+      else await axios.post(`${api}/meals`, form);
+      setEditing(null); setForm(blank); await load();
+    });
+  };
+
+  const fromMeal = (meal) => ({
+    date: meal.date, type: meal.type, dishIds: meal.dishes.map(d => d.dishId),
+    cutoff: meal.cutoff || '', maxPlates: meal.maxPlates || '', note: meal.note || '',
   });
-};
+  const startEdit = (meal) => { setEditing(meal._id); setForm(fromMeal(meal)); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const startCopy = (meal) => { setEditing(null); setForm({ ...fromMeal(meal), date: '' }); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
-const startEdit = (meal) => {
-  setEditing(meal._id);
-  setForm({ date: meal.date, type: meal.type, dishIds: meal.dishes.map(d => d.dishId), price: '', nonVegPrice: '' });
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-};
-
-const remove = (meal) => {
-  if (!window.confirm(`Delete ${meal.type} on ${meal.date}? Students who booked it will be notified.`)) return;
-  run(async () => { await axios.delete(`${api}/meals/${meal._id}`); await load(); });
-};
+  const remove = (meal) => {
+    if (!window.confirm(`Delete ${meal.type} on ${meal.date}? Students who booked it will be notified.`)) return;
+    run(async () => { await axios.delete(`${api}/meals/${meal._id}`); await load(); });
+  };
   const openPreview = (meal) => run(async () => { const { data } = await axios.get(`${api}/meals/${meal._id}/requirements`); setPreview({ meal, ...data }); });
   const cook = () => run(async () => { const { data } = await axios.post(`${api}/meals/${preview.meal._id}/cook`); alert(data.logs.join('\n')); setPreview(null); await load(); });
   const saveSlot = (day, type) => run(async () => { await axios.post(`${api}/meals/template`, { day, type, dishIds: template[`${day}-${type}`] || [] }); alert('Saved'); });
@@ -72,6 +79,11 @@ const remove = (meal) => {
 
   const upcoming = meals.filter(m => m.date >= today())
     .sort((a, b) => a.date.localeCompare(b.date) || types.indexOf(a.type) - types.indexOf(b.type));
+
+  const chosen = dishes.filter(d => form.dishIds.includes(d._id));
+  const vegPlate = chosen.filter(d => d.diet === 'veg').reduce((s, d) => s + d.price, 0);
+  const fullPlate = chosen.reduce((s, d) => s + d.price, 0);
+  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
   return (
     <div className="space-y-4">
@@ -84,42 +96,72 @@ const remove = (meal) => {
       {tab === 'daily' && (
         <>
           <form onSubmit={submit} className={`${box} space-y-3 p-5`}>
-            <div className="flex flex-wrap gap-2">
-              <input type="date" required min={today()} value={form.date} disabled={Boolean(editing)}
-               onChange={e => setForm({ ...form, date: e.target.value })} />
-              <select value={form.type} disabled={Boolean(editing)} onChange={e => setForm({ ...form, type: e.target.value })}>{types.map(t => <option key={t}>{t}</option>)}</select>
-              <input type="number" min="0" className="w-32" placeholder="Veg ₹ (auto)" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} />
-              <input type="number" min="0" className="w-36" placeholder="Non-veg ₹ (auto)" value={form.nonVegPrice} onChange={e => setForm({ ...form, nonVegPrice: e.target.value })} />
-              <button className={btn}>{editing ? 'Save changes' : 'Create meal'}</button>
-{editing && <button type="button" className="rounded-md border border-slate-300 px-4 py-2" onClick={() => { setEditing(null); setForm(blank); }}>Cancel</button>}
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="text-xs text-slate-500">Date
+                <input type="date" required min={today()} disabled={Boolean(editing)} className="mt-1 block" value={form.date} onChange={set('date')} />
+              </label>
+              <label className="text-xs text-slate-500">Meal
+                <select disabled={Boolean(editing)} className="mt-1 block" value={form.type} onChange={set('type')}>{types.map(t => <option key={t}>{t}</option>)}</select>
+              </label>
+              <label className="text-xs text-slate-500">Booking closes (default {DEFAULT_CUTOFF[form.type]})
+                <input type="time" className="mt-1 block" value={form.cutoff} onChange={set('cutoff')} />
+              </label>
+              <label className="text-xs text-slate-500">Max plates
+                <input type="number" min="1" placeholder="No limit" className="mt-1 block w-28" value={form.maxPlates} onChange={set('maxPlates')} />
+              </label>
+              <label className="min-w-[200px] flex-1 text-xs text-slate-500">Note for students
+                <input maxLength={120} placeholder="e.g. Diwali special" className="mt-1 block w-full" value={form.note} onChange={set('note')} />
+              </label>
             </div>
             <DishPicker dishes={dishes} value={form.dishIds} onChange={dishIds => setForm({ ...form, dishIds })} />
-            <p className="text-xs text-slate-500">Leave prices blank to add up the dish prices automatically.{editing && ' Editing notifies students who booked this meal.'}</p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-slate-600">
+                {chosen.length === 0 ? 'Pick the dishes for this meal.' : `Veg plate ₹${vegPlate}${chosen.some(d => d.diet === 'nonveg') ? ` · Non-veg plate ₹${fullPlate}` : ''}`}
+                {editing && ' · Editing notifies students who booked this meal.'}
+              </p>
+              <div className="flex gap-2">
+                <button className={btn}>{editing ? 'Save changes' : 'Create meal'}</button>
+                {(editing || form.dishIds.length > 0) && <button type="button" className="rounded-md border border-slate-300 px-4 py-2" onClick={() => { setEditing(null); setForm(blank); }}>Clear</button>}
+              </div>
+            </div>
           </form>
 
-          <div className={`${box} divide-y divide-slate-100`}>
+          <div className={`${box} overflow-hidden`}>
             {upcoming.length === 0 && <p className="p-5 text-slate-500">No upcoming meals.</p>}
-            {upcoming.map(meal => (
-              <div key={meal._id} className="flex flex-wrap items-center gap-4 px-5 py-4">
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold capitalize text-slate-900">{meal.type} <span className="text-xs font-normal text-slate-500">{meal.date}</span></p>
-                  <p className="mt-1 flex flex-wrap gap-x-3 text-slate-600">
-                    {meal.dishes?.length ? meal.dishes.map(d => <span key={d.dishId} className="flex items-center gap-1"><Diet diet={d.diet} />{d.name}</span>) : meal.items.join(', ')}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">Veg ₹{meal.price} · Non-veg ₹{meal.nonVegPrice ?? meal.price}</p>
+            {upcoming.map((meal, i) => {
+              const c = counts[meal._id] || { veg: 0, nonveg: 0 };
+              const booked = c.veg + c.nonveg;
+              return (
+                <div key={meal._id}>
+                  {(i === 0 || upcoming[i - 1].date !== meal.date) && <p className="border-b border-slate-100 bg-slate-50 px-5 py-2 text-xs font-semibold text-slate-500">{pretty(meal.date)}</p>}
+                  <div className="flex flex-wrap items-center gap-4 border-b border-slate-100 px-5 py-4">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold capitalize text-slate-900">
+                        {meal.type} <span className="text-xs font-normal text-slate-500">closes {meal.cutoff || DEFAULT_CUTOFF[meal.type]}</span>
+                        {meal.note && <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">{meal.note}</span>}
+                      </p>
+                      <p className="mt-1 flex flex-wrap gap-x-3 text-slate-600">
+                        {meal.dishes?.length ? meal.dishes.map(d => <span key={d.dishId} className="flex items-center gap-1"><Diet diet={d.diet} />{d.name}</span>) : meal.items.join(', ')}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Veg ₹{meal.price} · Non-veg ₹{meal.nonVegPrice ?? meal.price} · <b className="text-slate-700">{booked}{meal.maxPlates ? ` / ${meal.maxPlates}` : ''} booked</b> ({c.veg} veg, {c.nonveg} non-veg)
+                      </p>
+                    </div>
+                    {meal.cookedAt && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">Cooked</span>}
+                    <div className="flex gap-2">
+                      <button onClick={() => openPreview(meal)} className="rounded-md bg-slate-900 px-3 py-2 font-medium text-white">Preview and cook</button>
+                      <button onClick={() => startCopy(meal)} className="rounded-md border border-slate-300 px-3 py-2 font-medium">Copy</button>
+                      {!meal.cookedAt && (
+                        <>
+                          <button onClick={() => startEdit(meal)} className="rounded-md border border-slate-300 px-3 py-2 font-medium">Edit</button>
+                          <button onClick={() => remove(meal)} className="rounded-md border border-rose-300 px-3 py-2 font-medium text-rose-700">Delete</button>
+                        </>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                {meal.cookedAt && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">Cooked</span>}
-                <div className="flex gap-2">
-  <button onClick={() => openPreview(meal)} className="rounded-md bg-slate-900 px-3 py-2 font-medium text-white">Preview and cook</button>
-  {!meal.cookedAt && (
-    <>
-      <button onClick={() => startEdit(meal)} className="rounded-md border border-slate-300 px-3 py-2 font-medium">Edit</button>
-      <button onClick={() => remove(meal)} className="rounded-md border border-rose-300 px-3 py-2 font-medium text-rose-700">Delete</button>
-    </>
-  )}
-</div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </>
       )}

@@ -1,5 +1,6 @@
 import Booking from '../models/Booking.js';
 import Meal from '../models/Meal.js';
+import { cutoffOf } from '../utils/cutoff.js';
 
 // @desc    Book or Skip a meal
 // @route   POST /api/bookings
@@ -10,10 +11,15 @@ export const toggleBooking = async (req, res) => {
     if (!meal) return res.status(404).json({ message: 'Meal not found' });
     if (!['booked', 'skipped'].includes(status)) return res.status(400).json({ message: 'Invalid status' });
 
-    const cutoff = { breakfast: '07', lunch: '10', dinner: '17' }[meal.type];
-    if (new Date() >= new Date(`${meal.date}T${cutoff}:00:00+05:30`)) {
+    
+    if (new Date() >= cutoffOf(meal)) {
       return res.status(400).json({ message: 'Booking is closed for this meal' });
     }
+
+    if (status === 'booked' && meal.maxPlates) {
+  const taken = await Booking.countDocuments({ mealId, status: 'booked', studentId: { $ne: req.user._id } });
+  if (taken >= meal.maxPlates) return res.status(400).json({ message: 'This meal is full' });
+}
 
     const hasNonVeg = meal.dishes.some(d => d.diet === 'nonveg');
     const diet = hasNonVeg && !req.user.vegOnly && req.body.diet === 'nonveg' ? 'nonveg' : 'veg';

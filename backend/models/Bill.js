@@ -10,6 +10,10 @@ const schema = new mongoose.Schema({
   status: { type: String, enum: ['unpaid', 'paid'], default: 'unpaid' },
   paidAt: Date,
   method: String,
+  adjustments: [{ label: String, amount: Number }],
+dueDate: Date,
+note: String,
+reference: String,
 txnId: String,
 }, { timestamps: true });
 schema.index({ studentId: 1, month: 1 }, { unique: true });

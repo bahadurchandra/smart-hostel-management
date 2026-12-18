@@ -57,6 +57,7 @@ export const loginUser = async (req, res) => {
       if (user.role === 'student' && !user.approved) {
         return res.status(403).json({ message: 'Account not approved by Admin yet.' });
       }
+      if (user.isActive === false) return res.status(403).json({ message: 'This account has been deactivated.' });
       res.json({
         _id: user._id,
         name: user.name,

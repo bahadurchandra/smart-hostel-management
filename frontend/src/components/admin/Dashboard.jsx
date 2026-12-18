@@ -17,13 +17,10 @@ import Bills from '../common/Bills';
 
 const tabs = [['overview', 'Overview'], ['users', 'Users'], ['visitors', 'Visitors'], ['leaves', 'Leave requests'],
   ['analytics', 'Attendance'], ['map', 'Geofence'], ['communication', 'Communication'], ['issues', 'Issues'],['rooms', 'Rooms'],['bills', 'Mess bills']];
-const emptyStudent = { name: '', email: '', password: 'password123', room: '' };
 
 const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
   const [activeTab, setActiveTab] = useState('overview');
-  const [showAddStudent, setShowAddStudent] = useState(false);
-  const [newStudent, setNewStudent] = useState(emptyStudent);
 
   const fetchStats = async () => {
     try {
@@ -36,29 +33,11 @@ const AdminDashboard = () => {
 
   useEffect(() => { fetchStats(); }, []);
 
-  const handleAddStudent = async (e) => {
-    e.preventDefault();
-    try {
-      await axios.post('/admin/add-student', newStudent);
-      alert("✅ Student Added Successfully!");
-      setShowAddStudent(false);
-      setNewStudent(emptyStudent);
-      fetchStats();
-    } catch (error) {
-      alert("Error: " + (error.response?.data?.message || error.message));
-    }
-  };
-
-  const field = (key, placeholder, type = 'text') => (
-    <input type={type} placeholder={placeholder} required className="w-full"
-      onChange={e => setNewStudent({ ...newStudent, [key]: e.target.value })} />
-  );
-
   return (
     <Layout items={tabs} active={activeTab} onSelect={setActiveTab}>
       <PageHeader title={tabs.find(([id]) => id === activeTab)[1]}>
         {activeTab === 'overview' && stats && (
-          <button onClick={() => setShowAddStudent(true)} className="rounded-md bg-blue-600 px-3 py-2 font-medium text-white hover:bg-blue-700">Add student</button>
+          <button onClick={() => setActiveTab('users')} className="rounded-md bg-blue-600 px-3 py-2 font-medium text-white hover:bg-blue-700">Manage students</button>
         )}
       </PageHeader>
 
@@ -110,22 +89,6 @@ const AdminDashboard = () => {
               </div>
             </Card>
           </div>
-        </div>
-      )}
-
-      {showAddStudent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <form onSubmit={handleAddStudent} className="w-full max-w-sm space-y-3 rounded-lg bg-white p-6 shadow-xl">
-            <h3 className="text-base font-semibold">Add student</h3>
-            {field('name', 'Full name')}
-            {field('email', 'Email', 'email')}
-            {field('room', 'Room number')}
-            <p className="text-xs text-gray-500">Default password: password123</p>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setShowAddStudent(false)} className="rounded-md border border-gray-300 px-3 py-2 font-medium hover:bg-gray-50">Cancel</button>
-              <button type="submit" className="rounded-md bg-blue-600 px-3 py-2 font-medium text-white hover:bg-blue-700">Create student</button>
-            </div>
-          </form>
         </div>
       )}
 

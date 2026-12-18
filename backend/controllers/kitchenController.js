@@ -4,8 +4,8 @@ import Dish from '../models/Dish.js';
 import GroceryItem from '../models/GroceryItem.js';
 import Notification from '../models/Notification.js';
 import { convert } from '../utils/units.js';
+import { cutoffOf } from '../utils/cutoff.js';
 
-const CUTOFF = { breakfast: '07', lunch: '10', dinner: '17' };
 
 const needs = async (meal) => {
   const bookings = await Booking.find({ mealId: meal._id, status: 'booked' }).select('diet');
@@ -36,7 +36,7 @@ const needs = async (meal) => {
 export const getRequirements = async (req, res) => {
   const meal = await Meal.findById(req.params.id);
   if (!meal) return res.status(404).json({ message: 'Meal not found' });
-  const bookingOpen = new Date() < new Date(`${meal.date}T${CUTOFF[meal.type]}:00:00+05:30`);
+  const bookingOpen = new Date() < cutoffOf(meal);
   res.json({ ...(await needs(meal)), bookingOpen, cooked: Boolean(meal.cookedAt) });
 };
 

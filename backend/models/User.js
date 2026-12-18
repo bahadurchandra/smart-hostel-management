@@ -8,6 +8,11 @@ const userSchema = new mongoose.Schema({
   room: { type: String },
   phone: { type: String }, // New Field
   guardianName: { type: String }, 
+  guardianPhone: { type: String },
+monthlyFee: { type: Number, default: 0 },
+archivedAt: { type: Date },
+archiveReason: { type: String },
+lastRoom: { type: String },
   approved: { type: Boolean, default: false },
   isActive: { type: Boolean, default: true },
   vegOnly: { type: Boolean, default: false },

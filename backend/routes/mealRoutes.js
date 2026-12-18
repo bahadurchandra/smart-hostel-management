@@ -1,5 +1,6 @@
 import express from 'express';
 import { protect, authorize } from '../middleware/auth.js';
+import { getCounts } from '../controllers/mealController.js';
 
 import { addMeal, getMeals, getTemplate, updateTemplate, applyTemplate, getDiet, setDiet ,updateMeal,deleteMeal } from '../controllers/mealController.js';
 import { getRequirements, cookMeal } from '../controllers/kitchenController.js';
@@ -20,5 +21,6 @@ router.get('/:id/requirements', protect, authorize('staff', 'admin'), getRequire
 router.post('/:id/cook', protect, authorize('staff', 'admin'), cookMeal);
 router.put('/:id', protect, authorize('staff', 'admin'), updateMeal);
 router.delete('/:id', protect, authorize('staff', 'admin'), deleteMeal);
+router.get('/counts', protect, getCounts);
 
 export default router;

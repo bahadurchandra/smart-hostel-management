@@ -8,6 +8,8 @@ import {
   updateGeoSettings 
 } from '../controllers/adminController.js';
 import { protect, authorize } from '../middleware/auth.js';
+import { createUser, bulkCreate, editUser, resetPassword, archiveUser, restoreUser, deleteUser } from '../controllers/peopleController.js';
+
 
 const router = express.Router();
 
@@ -19,7 +21,13 @@ router.get('/stats', getDashboardStats);
 router.post('/add-student', addStudent);
 
 // User Management Routes
-router.put('/users/:id', updateUser);
+router.post('/users', createUser);
+router.post('/users/bulk', bulkCreate);
+router.put('/users/:id', editUser);
+router.patch('/users/:id/password', resetPassword);
+router.patch('/users/:id/archive', archiveUser);
+router.patch('/users/:id/restore', restoreUser);
+router.delete('/users/:id', deleteUser);
 router.patch('/users/:id/revoke', revokeUserAccess);
 
 // Geo Settings

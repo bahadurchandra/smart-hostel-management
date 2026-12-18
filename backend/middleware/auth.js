@@ -10,7 +10,7 @@ export const protect = async (req, res, next) => {
   } catch {
     return res.status(401).json({ message: 'Not authorized, token failed' });
   }
-  if (!req.user || (req.user.role === 'student' && !req.user.approved)) {
+  if (!req.user || req.user.isActive === false || (req.user.role === 'student' && !req.user.approved)) {
     return res.status(401).json({ message: 'Account not active' });
   }
   next();
